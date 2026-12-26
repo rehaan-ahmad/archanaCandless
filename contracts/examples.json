@@ -1,0 +1,22 @@
+{
+  "product":{"id":"p01","revision":3,"name":"Rose jar","categoryId":"c01","description":"Test candle","basePaise":49900,
+  "photos":[{"publicId":"test/rose","version":1,"alt":"A rose jar candle","width":1600,"height":1600,"position":0}],
+  "attributes":{},"featuredRank":1,
+  "groups":[
+    {"id":"scent","kind":"single","label":"Scent","required":true,"choices":[{"id":"rose","label":"Rose","extraPaise":0},{"id":"lime","label":"Lime","extraPaise":2500}]},
+    {"id":"gift","kind":"toggle","label":"Gift box","required":false,"choices":[{"id":"box","label":"Box","extraPaise":9900}]},
+    {"id":"label","kind":"text","label":"Label","required":false,"maxChars":30,"textPaise":4900}
+  ]},
+  "cases":[
+    {"quantity":2,"options":{"scent":"rose","label":"For Mira"},"expectedPaise":109600},
+    {"quantity":1,"options":{"scent":"lime","gift":true,"label":"अर्चना"},"expectedPaise":67200},
+    {"quantity":3,"options":{"scent":"rose"},"expectedPaise":149700},
+    {"quantity":1,"options":{"scent":"lime","label":""},"expectedPaise":52400},
+    {"quantity":1,"options":{},"error":"MISSING_CHOICE"},
+    {"quantity":0,"options":{"scent":"lime"},"error":"QUANTITY"},
+    {"quantity":1,"options":{"scent":"orange"},"error":"UNKNOWN_CHOICE"},
+    {"quantity":1,"options":{"scent":"rose","price":1},"error":"UNKNOWN_GROUP"}
+  ],
+  "dates":[{"capture":"2026-12-23T18:35:00Z","due":"2027-01-07"},{"capture":"2028-02-15T04:00:00Z","due":"2028-02-29"}],
+  "ledger":{"productPaise":109600,"shippingPaise":12500,"buyerTotalPaise":122100,"storeIfDirectPaise":109600}
+}

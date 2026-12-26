@@ -1,0 +1,32 @@
+/* अर्चना Candles | Apply data-theme to html. An absent value follows the device. */
+:root {
+  --burgundy:#6b1f2b; --copper:#a66b3b; --walnut:#5b3a2e;
+  --olive:#4f5b3f; --sand:#c9b7a1; --ivory:#eae1d4; --charcoal:#2f3032;
+  --heading-font:"Cormorant Garamond","Noto Serif Devanagari",Georgia,serif;
+  --body-font:Manrope,"Noto Serif Devanagari",system-ui,sans-serif;
+  --gutter:16px; --gap:12px; --radius:6px;
+  color-scheme:light; --bg:var(--ivory); --panel:#fffaf3; --text:var(--charcoal);
+  --heading:var(--walnut); --action:var(--burgundy); --on-action:#fffaf3;
+  --ok:var(--olive); --error:var(--burgundy); --rule:var(--sand);
+  --outline:#796654; --focus:var(--burgundy); --accent:var(--copper);
+}
+:root[data-theme="dark"]{
+  color-scheme:dark; --bg:#191716; --panel:var(--charcoal); --text:var(--ivory);
+  --heading:#fffaf3; --action:var(--ivory); --on-action:var(--burgundy);
+  --ok:#b9cc9d; --error:#ffb6b9; --rule:#554940; --outline:var(--sand);
+  --focus:#f6c997; --accent:#d6a574;
+}
+@media(prefers-color-scheme:dark) {
+  :root:not([data-theme="light"]){
+    color-scheme:dark; --bg:#191716; --panel:var(--charcoal); --text:var(--ivory);
+    --heading:#fffaf3; --action:var(--ivory); --on-action:var(--burgundy);
+    --ok:#b9cc9d; --error:#ffb6b9; --rule:#554940; --outline:var(--sand);
+    --focus:#f6c997; --accent:#d6a574;
+  }
+}
+@media(min-width:640px){:root{--gutter:24px;--gap:24px}}
+@media(min-width:960px){:root{--gutter:32px}}
+@media(min-width:1280px){:root{--gutter:48px}}
+body{background:var(--bg);color:var(--text);font:1rem/1.55 var(--body-font)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto} *{transition:none!important;animation:none!important}}
