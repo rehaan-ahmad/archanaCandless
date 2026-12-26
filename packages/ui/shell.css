@@ -280,3 +280,9 @@ main {
   flex: 1;
   min-width: 0;
 }
+.login {
+  max-width: 32rem;
+}
+.login button {
+  margin-top: 24px;
+}

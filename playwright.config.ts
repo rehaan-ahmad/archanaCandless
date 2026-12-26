@@ -1,4 +1,6 @@
 import { defineConfig } from '@playwright/test';
+import { randomBytes } from 'node:crypto';
+process.env.E2E_OWNER_CODE ??= randomBytes(32).toString('hex');
 export default defineConfig({
   testDir: 'tests',
   testMatch: '*.spec.ts',
@@ -6,7 +8,7 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev',
     url: 'http://localhost:15174',
-    env: { E2E: 'true', SIMULATE_STORAGE_FULL: 'true' },
+    env: { E2E_OWNER_CODE: process.env.E2E_OWNER_CODE, E2E: 'true', SIMULATE_STORAGE_FULL: 'true' },
     timeout: 90000,
   },
 });

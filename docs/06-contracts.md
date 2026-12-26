@@ -1,8 +1,26 @@
 # 06 · Data and HTTP contracts
 
 Read [schema.sql](../contracts/schema.sql), [openapi.json](../contracts/openapi.json) and [examples.json](../contracts/examples.json) together.
-The SQL file defines the initial tables. The HTTP file defines operations and request fields.
+The SQL file describes the current database after all numbered migrations. The HTTP file defines operations and request fields.
 Implement the business checks below in the Worker. Validate the structured JSON fields at runtime.
+
+## Local evidence rules
+
+Keep migration 0001 unchanged. Apply 0002 to an existing local database with `npm run db:local`.
+Use the current SQL contract for a new in-memory schema check only.
+
+1. Save a payment intent with its expected amount and purpose.
+2. Record the provider order for products or the current link for postage before capture.
+3. Authenticate the provider response as described in [document 07](07-payments.md).
+4. Match the fetched evidence to the saved intent. Use a conditional update for capture.
+5. Let the product capture trigger move the order to `awaiting_confirmation`. It saves the capture time and fixed India deadline in the same transaction.
+6. Require an authenticated manual confirmation before inserting the owner audit entry. Use actor `owner`, action `confirm`, the order ID as resource and the transition ID as trace ID.
+7. Batch the audit entry, conditional confirmation, receipt and jobs together. The receipt cannot precede the confirmation time.
+8. Verify direct courier evidence or the corresponding captured shipping payment before marking a requested quote paid.
+9. Record the invoice and tracking reference before dispatch. Update the shipment before the order in the same batch.
+
+The local contract permits no customer fee. Reconcile a failed migration from private records. Do not invent missing evidence.
+The database checks internal consistency. The service is responsible for authenticating the provider and owner.
 
 ## Values
 

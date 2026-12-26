@@ -16,5 +16,23 @@ export const routes = Object.entries(api.paths).flatMap(([path, methods]) =>
 export function route(method: string, path: string) {
   return routes.find((r) => r.method === method && r.path === path);
 }
-export const query = z.strictObject({ limit: z.coerce.number().int().min(1).max(50).optional() });
+export const query = z.strictObject({
+  cursor: z.string().min(1).max(2048).optional(),
+  limit: z.coerce.number().int().min(1).max(50).optional(),
+});
 export type CatalogueQuery = operations['listProducts']['parameters']['query'];
+export const login = z.strictObject({ nonce: z.uuid(), credential: z.string().min(1).max(256) });
+export const priceRequest = z.strictObject({
+  lines: z
+    .array(
+      z.strictObject({
+        productId: z.string().min(1).max(256),
+        revision: z.int().positive(),
+        quantity: z.int().min(1).max(99),
+        // Resolve group IDs before validating each value against its published kind.
+        options: z.record(z.string(), z.unknown()),
+      })
+    )
+    .min(1)
+    .max(30),
+});

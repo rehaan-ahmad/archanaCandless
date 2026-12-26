@@ -1,3 +1,4 @@
+import { signIn } from './signin';
 import { test, expect } from '@playwright/test';
 test('T21 storage limit and local audience isolation', async ({ page, request }) => {
   const store = 'http://localhost:15173';
@@ -13,7 +14,8 @@ test('T21 storage limit and local audience isolation', async ({ page, request })
   ).toBe(403);
   expect((await request.post(store + '/api/v1/checkout', { data: {} })).status()).toBe(503);
   for (const [site, url] of Object.entries({ store, owner })) {
-    await page.goto(url);
+    if (site === 'owner') await signIn(page);
+    else await page.goto(url);
     await expect(
       page
         .locator('main')

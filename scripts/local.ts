@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, writeFileSync, renameSync, readFileSync } from 'node:fs';
 import { localConfig, migrate, runtime, seed } from './runtime';
 import { route, type Audience } from '@candles/contracts';
 import { buildSites } from './sites';
@@ -12,16 +13,42 @@ const origins = e2e
   ? { store: 'http://localhost:15173', owner: 'http://localhost:15174' }
   : localConfig();
 const output = e2e ? 'dist-e2e' : 'dist';
-const { mf, token, session } = await runtime(!e2e, process.env.SIMULATE_STORAGE_FULL === 'true');
+const { mf, token, ownerCode } = await runtime(
+  !e2e,
+  process.env.SIMULATE_STORAGE_FULL === 'true',
+  origins.owner,
+  e2e ? process.env.E2E_OWNER_CODE : undefined
+);
 try {
   const db = await mf.getD1Database('DB');
   await migrate(db);
   if (command !== 'migrate') await seed(db);
   if (command === 'dev') {
     await buildSites(output);
+    if (!e2e) {
+      mkdirSync('.local', { recursive: true, mode: 0o700 });
+      const temporary = '.local/' + crypto.randomUUID() + '.key';
+      writeFileSync(temporary, ownerCode + '\n', { mode: 0o600, flag: 'wx' });
+      renameSync(temporary, '.local/owner-code');
+      console.log('Use the private code in .local/owner-code to sign in.');
+    }
     for (const site of ['store', 'owner'] as Audience[]) {
       const origin = new URL(origins[site]);
+      const html = readFileSync('apps/' + site + '/' + output + '/index.html', 'utf8');
+      const init = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+      if (!init) throw Error('Missing theme script');
+      const hash = createHash('sha256').update(init).digest('base64');
       createServer(async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader(
+          'Content-Security-Policy',
+          "default-src 'none'; script-src 'self' 'sha256-" +
+            hash +
+            "'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+        );
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Referrer-Policy', 'no-referrer');
+        res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
         const path = req.url ?? '/';
         const deny = () => {
           res.writeHead(403, { 'content-type': 'application/json' }).end(
@@ -41,44 +68,45 @@ try {
           !/^\/(?!\/)/.test(path)
         )
           return deny();
+        if (!URL.canParse(path, origin)) return deny();
         const url = new URL(path, origin);
         if (url.origin !== origin.origin) return deny();
-        res.setHeader('Cache-Control', 'no-store');
         if (url.pathname.startsWith('/api/')) {
           if (route(req.method!, url.pathname)?.audience !== site) return deny();
+          if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')
+            return deny();
           const headers = new Headers();
-          for (const [name, value] of Object.entries(req.headers)) {
-            if (
-              typeof value === 'string' &&
-              ![
-                'connection',
-                'host',
-                'content-length',
-                'transfer-encoding',
-                'x-binding',
-                'x-audience',
-              ].includes(name)
-            )
-              headers.set(name, value);
+          for (const name of [
+            'content-type',
+            'origin',
+            'x-csrf-token',
+            'idempotency-key',
+            ...(site === 'owner' ? ['cookie'] : []),
+          ]) {
+            const value = req.headers[name];
+            if (typeof value === 'string') headers.set(name, value);
           }
           headers.set('x-binding', token);
           headers.set('x-audience', site);
           const chunks: Buffer[] = [];
           let size = 0;
-          for await (const chunk of req) {
-            size += chunk.length;
-            if (size > 65536) {
-              res.writeHead(413).end();
-              return;
-            }
-            chunks.push(chunk);
-          }
           try {
+            for await (const chunk of req) {
+              size += chunk.length;
+              if (size > 65536) {
+                res.writeHead(413).end();
+                return;
+              }
+              chunks.push(chunk);
+            }
             const response = await mf.dispatchFetch(url.href, {
               method: req.method,
               headers: Object.fromEntries(headers),
               body: size ? Buffer.concat(chunks) : undefined,
             });
+            const cookie = response.headers.get('set-cookie');
+            if (site === 'owner' && cookie) res.setHeader('Set-Cookie', cookie);
+            if (response.status === 429) res.setHeader('Retry-After', '60');
             res
               .writeHead(response.status, { 'Content-Type': 'application/json' })
               .end(await response.text());
@@ -87,11 +115,7 @@ try {
           }
           return;
         }
-        if (site === 'owner' && url.pathname === '/')
-          res.setHeader(
-            'Set-Cookie',
-            'owner_session=' + session + '; Path=/api/v1/owner/; HttpOnly; SameSite=Strict'
-          );
+        if (!['GET', 'HEAD'].includes(req.method!)) return deny();
         const file =
           url.pathname === '/' ||
           (site === 'store' && ['/shop', '/checkout'].includes(url.pathname))

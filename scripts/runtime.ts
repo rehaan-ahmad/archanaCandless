@@ -1,9 +1,10 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { Miniflare } from 'miniflare';
 import { build } from 'esbuild';
 import { readFileSync, readdirSync } from 'node:fs';
 import type { D1Database } from '@cloudflare/workers-types';
 import { parseEnv } from 'node:util';
-import { product } from '../contracts/examples.json';
+import { product, cases } from '../contracts/examples.json';
 
 export function localConfig() {
   const defaults = parseEnv(readFileSync('contracts/config.example.env', 'utf8'));
@@ -46,10 +47,16 @@ export async function bundleWorker() {
     })
   ).outputFiles[0].text;
 }
-export async function runtime(persist = false, full = false) {
+export async function runtime(
+  persist = false,
+  full = false,
+  ownerOrigin = 'http://localhost:5174',
+  ownerCode = randomBytes(32).toString('hex')
+) {
   localConfig();
   const token = crypto.randomUUID();
-  const session = crypto.randomUUID();
+  if (!/^http:\/\/localhost:(5174|15174)$/.test(ownerOrigin) || !/^[a-f0-9]{64}$/.test(ownerCode))
+    throw Error('Invalid local owner configuration');
   const mf = new Miniflare({
     host: '127.0.0.1',
     port: persist ? 8787 : 0,
@@ -58,10 +65,16 @@ export async function runtime(persist = false, full = false) {
     compatibilityDate: '2026-06-01',
     d1Databases: { DB: 'candles-local' },
     d1Persist: persist ? '.local/d1' : false,
-    bindings: { ENVIRONMENT: 'local', TOKEN: token, SESSION: session, STORAGE_FULL: full },
+    bindings: {
+      ENVIRONMENT: 'local',
+      TOKEN: token,
+      OWNER_ORIGIN: ownerOrigin,
+      OWNER_DIGEST: createHash('sha256').update(ownerCode).digest('hex'),
+      STORAGE_FULL: full,
+    },
     outboundService: () => new Response(null, { status: 403 }),
   });
-  return { mf, token, session };
+  return { mf, token, ownerCode };
 }
 export async function migrate(db: D1Database) {
   await db.exec('CREATE TABLE IF NOT EXISTS d1_migrations(name TEXT PRIMARY KEY)');
@@ -70,10 +83,14 @@ export async function migrate(db: D1Database) {
     .sort()) {
     if (await db.prepare('SELECT name FROM d1_migrations WHERE name=?').bind(name).first())
       continue;
-    // Initial migration ends each statement on its own line, including the trigger END.
+    // Later migrations separate complete statements explicitly to preserve trigger bodies.
+
     const sql = readFileSync('migrations/' + name, 'utf8').trim();
+    const statements = sql.includes('-- statement')
+      ? sql.split('-- statement')
+      : sql.split(/;[ \t]*\r?\n/);
     await db.batch([
-      ...sql.split(/;[ \t]*\r?\n/).map((s) => db.prepare(s)),
+      ...statements.map((s) => db.prepare(s.trim())),
       db.prepare('INSERT INTO d1_migrations VALUES (?)').bind(name),
     ]);
     console.log('Applied', name);
@@ -82,18 +99,52 @@ export async function migrate(db: D1Database) {
 export async function seed(db: D1Database) {
   localConfig();
   const { id, revision, ...details } = product;
+  const fixtures = [
+    { id, revision, details, slug: 'rose-jar' },
+    ...['Ivory', 'Blush', 'Olive'].map((name, index) => {
+      const lime = index !== 1;
+      const scent = lime ? 'Lime' : 'Rose';
+      return {
+        id: 'p0' + (index + 2),
+        revision: 1,
+        slug: name.toLowerCase() + '-jar',
+        details: {
+          ...details,
+          name: name + ' jar',
+          attributes: { scent },
+          basePaise: lime ? cases[3].expectedPaise : product.basePaise,
+          photos: [
+            {
+              ...details.photos[0],
+              publicId: 'test/' + name.toLowerCase(),
+              alt: name + ' jar with ' + scent.toLowerCase(),
+            },
+          ],
+          groups: [
+            {
+              ...details.groups[0],
+              choices: [{ id: scent.toLowerCase(), label: scent, extraPaise: 0 }],
+            },
+            ...details.groups.slice(1),
+          ],
+        },
+      };
+    }),
+  ];
   await db.batch([
     db
       .prepare("INSERT OR IGNORE INTO categories(id,slug,name) VALUES(?,'samples','Samples')")
       .bind(details.categoryId),
-    db.prepare("INSERT OR IGNORE INTO products(id,slug) VALUES(?,'rose-jar')").bind(id),
-    db
-      .prepare("INSERT OR IGNORE INTO revisions VALUES(?,?,?,?,'2026-12-24T00:00:00Z')")
-      .bind(id, revision, details.categoryId, JSON.stringify(details)),
-    db
-      .prepare(
-        'UPDATE products SET current_rev=?,latest_rev=?,hidden=0 WHERE id=? AND latest_rev=0'
-      )
-      .bind(revision, revision, id),
+    ...fixtures.flatMap(({ id, slug, revision, details }) => [
+      db.prepare('INSERT OR IGNORE INTO products(id,slug) VALUES(?,?)').bind(id, slug),
+      db
+        .prepare("INSERT OR IGNORE INTO revisions VALUES(?,?,?,?,'2026-12-24T00:00:00Z')")
+        .bind(id, revision, details.categoryId, JSON.stringify(details)),
+      db
+        .prepare(
+          'UPDATE products SET current_rev=?,latest_rev=?,hidden=0 WHERE id=? AND latest_rev=0'
+        )
+        .bind(revision, revision, id),
+    ]),
   ]);
 }

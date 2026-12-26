@@ -1,7 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import { Shell, Popup, ArrowRight, Flower2, Gift, Tag, SlidersHorizontal } from '@candles/ui';
 import { Checkout, Summary, money } from './checkout';
-import { product, cases } from '../../contracts/examples.json';
+import { useEffect, useState } from 'react';
+import { useStore, type Candle, sampleLine } from './data';
 import hero from './images/hero.webp';
 import portrait from './images/portrait.webp';
 import gift from './images/gift.webp';
@@ -11,45 +12,48 @@ import blush from './images/jar-2.webp';
 import olive from './images/jar-3.webp';
 import './store.css';
 
-const candles = [
-  { name: product.name, scent: 'Rose', image: rose, price: product.basePaise },
-  { name: 'Ivory jar', scent: 'Lime', image: lime, price: cases[3].expectedPaise! },
-  { name: 'Blush jar', scent: 'Rose', image: blush, price: product.basePaise },
-  { name: 'Olive jar', scent: 'Lime', image: olive, price: cases[3].expectedPaise! },
-];
-function Products({ items = candles }) {
+const images = new Map([
+  ['test/rose', rose],
+  ['test/lime', lime],
+  ['test/ivory', lime],
+  ['test/blush', blush],
+  ['test/olive', olive],
+]);
+type Collection = { items: Candle[] };
+function Products({ items }: Collection) {
   return (
     <div className="products">
-      {items.map(({ name, scent, image, price }) => (
-        <article key={name}>
-          <Popup
-            label={'View ' + name}
-            trigger={
-              <img
-                src={image}
-                loading="lazy"
-                width="627"
-                height="627"
-                alt={name + ' with ' + scent.toLowerCase()}
-              />
-            }
-          >
-            <h2>{name}</h2>
-            <img src={image} loading="lazy" alt={name} />
-            <p>
-              {scent} · From {money(price)}
-            </p>
-            <small>Sample candle · Ordering is off.</small>
-          </Popup>
-          <h3>{name}</h3>
-          <small>{scent}</small>
-          <div>From {money(price)}</div>
-        </article>
-      ))}
+      {items.map(({ id, name, scent, photo, alt, price }) => {
+        const image = images.get(photo);
+        return (
+          <article key={id}>
+            <Popup
+              label={'View ' + name}
+              trigger={
+                image ? (
+                  <img src={image} loading="lazy" width="627" height="627" alt={alt} />
+                ) : (
+                  <span>View {name}</span>
+                )
+              }
+            >
+              <h2>{name}</h2>
+              {image && <img src={image} loading="lazy" alt={alt} />}
+              <p>
+                {scent} · From {money(price)}
+              </p>
+              <small>Sample candle · Ordering is off.</small>
+            </Popup>
+            <h3>{name}</h3>
+            <small>{scent}</small>
+            <div>From {money(price)}</div>
+          </article>
+        );
+      })}
     </div>
   );
 }
-function Home() {
+function Home({ items }: Collection) {
   return (
     <>
       <section className="hero">
@@ -92,7 +96,7 @@ function Home() {
       </section>
       <section className="wrap featured">
         <h2>Featured candles</h2>
-        <Products />
+        <Products items={items.slice(0, 8)} />
       </section>
       <section className="wrap split" id="gifts">
         <img
@@ -113,8 +117,14 @@ function Home() {
     </>
   );
 }
-function Shop() {
-  const params = new URLSearchParams(location.search);
+function Shop({ items: candles }: Collection) {
+  const [search, setSearch] = useState(location.search);
+  useEffect(() => {
+    const sync = () => setSearch(location.search);
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+  const params = new URLSearchParams(search);
   const q = params.get('q')?.trim().toLowerCase() ?? '';
   const scent = params.get('scent') ?? '';
   const sort = params.get('sort') ?? '';
@@ -125,15 +135,23 @@ function Shop() {
   function change(key: string, value: string) {
     if (value) params.set(key, value);
     else params.delete(key);
-    location.search = params.toString();
+    history.pushState(null, '', params.size ? '?' + params.toString() : location.pathname);
+    setSearch(location.search);
   }
   const filter = (
     <label>
       Scent
-      <select value={scent} onChange={(e) => change('scent', e.target.value)}>
+      <select
+        value={scent}
+        onChange={(e) => {
+          change('scent', e.target.value);
+          e.currentTarget.closest('dialog')?.close();
+        }}
+      >
         <option value="">All scents</option>
-        <option>Rose</option>
-        <option>Lime</option>
+        {[...new Set(candles.map((c) => c.scent).filter(Boolean))].map((value) => (
+          <option key={value}>{value}</option>
+        ))}
       </select>
     </label>
   );
@@ -197,25 +215,45 @@ function Shop() {
     </div>
   );
 }
-const pages = {
-  '/': ['Home', <Home />],
-  '/shop': ['Collection', <Shop />],
-  '/checkout': ['Checkout', <Checkout />],
-} as const;
-const [title, page] = pages[location.pathname as keyof typeof pages] ?? pages['/'];
-createRoot(document.getElementById('root')!).render(
-  <Shell
-    title={title}
-    bag={
-      <>
-        <h2>Sample bag</h2>
-        <Summary />
+function Store() {
+  const data = useStore();
+  const path = location.pathname;
+  const title = path === '/shop' ? 'Collection' : path === '/checkout' ? 'Checkout' : 'Home';
+  const unavailable =
+    data === null ? (
+      <p role="alert">
+        Could not verify prices. <button onClick={() => location.reload()}>Retry</button>
+      </p>
+    ) : (
+      <p role="status">Loading…</p>
+    );
+  const bag = data ? (
+    <>
+      <h2>Sample bag</h2>
+      <Summary quote={data.quote} />
+      {data.quote ? (
         <a className="action" href="/checkout">
           Continue to checkout
         </a>
-      </>
-    }
-  >
-    {page}
-  </Shell>
-);
+      ) : (
+        <a href="/shop">Review collection</a>
+      )}
+    </>
+  ) : (
+    unavailable
+  );
+  return (
+    <Shell title={title} bag={bag} count={data?.quote ? sampleLine.quantity : 0}>
+      {!data ? (
+        unavailable
+      ) : path === '/checkout' ? (
+        <Checkout quote={data.quote} />
+      ) : path === '/shop' ? (
+        <Shop items={data.items} />
+      ) : (
+        <Home items={data.items} />
+      )}
+    </Shell>
+  );
+}
+createRoot(document.getElementById('root')!).render(<Store />);

@@ -16,10 +16,23 @@ export function Popup({
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const trigger = triggerRef.current!;
+    const observer = new ResizeObserver(() => {
+      if (dialog.current?.open && !trigger.getClientRects().length) {
+        dialog.current.close();
+        document.querySelector<HTMLElement>('header .logo')?.focus();
+      }
+    });
+    observer.observe(trigger);
+    return () => observer.disconnect();
+  }, []);
   return (
     <>
       <button
         type="button"
+        ref={triggerRef}
         aria-haspopup="dialog"
         aria-label={label}
         onClick={() => dialog.current?.showModal()}
@@ -83,10 +96,14 @@ export function Shell({
   title,
   children,
   bag,
+  count,
+  locked = false,
 }: {
   title: string;
   children: ReactNode;
   bag?: ReactNode;
+  count?: number;
+  locked?: boolean;
 }) {
   const owner = !bag;
   const links = owner ? (
@@ -112,27 +129,31 @@ export function Shell({
       </a>
       <header>
         <div className="wrap mast">
-          <nav aria-label="Main">
-            <div className="mobile">
-              <Popup label="Menu" trigger={<Menu />}>
-                <h2>Menu</h2>
-                {links}
-                {!owner && <SearchForm />}
-              </Popup>
-            </div>
-            <div className="desktop">
-              {owner ? (
-                links
-              ) : (
-                <>
-                  <Popup label="Search" trigger={<Search />}>
-                    <SearchForm />
-                  </Popup>
-                  <a href="/shop">Collection</a>
-                </>
-              )}
-            </div>
-          </nav>
+          {locked ? (
+            <div />
+          ) : (
+            <nav aria-label="Main">
+              <div className="mobile">
+                <Popup label="Menu" trigger={<Menu />}>
+                  <h2>Menu</h2>
+                  {links}
+                  {!owner && <SearchForm />}
+                </Popup>
+              </div>
+              <div className="desktop">
+                {owner ? (
+                  links
+                ) : (
+                  <>
+                    <Popup label="Search" trigger={<Search />}>
+                      <SearchForm />
+                    </Popup>
+                    <a href="/shop">Collection</a>
+                  </>
+                )}
+              </div>
+            </nav>
+          )}
           <a href="/" className="logo">
             <picture>
               <source media="(max-width:767px)" srcSet={seal} />
@@ -147,7 +168,7 @@ export function Shell({
                 trigger={
                   <>
                     <ShoppingBag />
-                    <span className="desktop">Bag (2)</span>
+                    <span className="desktop">Bag ({count})</span>
                   </>
                 }
               >
@@ -169,7 +190,7 @@ export function Shell({
               <span lang="hi">अर्चना</span> Candles
             </span>
           </a>
-          <nav aria-label="Footer">{links}</nav>
+          {!locked && <nav aria-label="Footer">{links}</nav>}
           <small>Local preview · Test data only</small>
         </div>
       </footer>

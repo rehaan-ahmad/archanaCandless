@@ -1,26 +1,30 @@
-import { ledger, product, cases } from '../../contracts/examples.json';
+import { sampleLine, type QuoteProps } from './data';
 import rose from './images/jar-0.webp';
 export const money = (paise: number) =>
   (paise / 100).toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
-const amount = money(ledger.productPaise);
+
 const shippingNotice = (
   <p>
     Shipping costs extra. We will weigh the packed parcel and email the courier charge before
     dispatch.
   </p>
 );
-export function Summary({ showNotice = true } = {}) {
+export function Summary({ quote, showNotice = true }: QuoteProps & { showNotice?: boolean }) {
+  if (!quote)
+    return <p role="alert">The sample order changed. Review the collection before continuing.</p>;
+  const amount = money(quote.productPaise);
+  const line = quote.lines[0];
   return (
     <>
       <div className="line">
         <div className="thumb">
           <img src={rose} alt="Amber jar with roses" width="76" height="76" />
-          <b>{cases[0].quantity}</b>
+          <b>{line.quantity}</b>
         </div>
         <div>
-          <strong>{product.name}</strong>
+          <strong>{line.name}</strong>
           <br />
-          <small>Rose · Label “{cases[0].options.label}”</small>
+          <small>Rose · Label “{sampleLine.options.label}”</small>
         </div>
         <span>{amount}</span>
       </div>
@@ -45,7 +49,16 @@ const fields = [
   ['Country', 'country-name', 'India'],
   ['Instructions (optional)', 'off', ''],
 ];
-export function Checkout() {
+export function Checkout({ quote }: QuoteProps) {
+  if (!quote)
+    return (
+      <div className="wrap checkout">
+        <h1>Checkout</h1>
+        <Summary quote={quote} />
+        <a href="/shop">Review collection</a>
+      </div>
+    );
+  const amount = money(quote.productPaise);
   return (
     <div className="wrap checkout">
       <h1>Checkout</h1>
@@ -57,11 +70,11 @@ export function Checkout() {
         <aside>
           <details>
             <summary>Order summary · {amount}</summary>
-            <Summary showNotice={false} />
+            <Summary quote={quote} showNotice={false} />
           </details>
           <div className="wide">
             <h2>Order summary</h2>
-            <Summary showNotice={false} />
+            <Summary quote={quote} showNotice={false} />
           </div>
           {shippingNotice}
         </aside>
@@ -76,7 +89,7 @@ export function Checkout() {
               </label>
             </div>
           ))}
-          <p>Product amount due today · {amount}</p>
+          <p aria-live="polite">Product amount due today · {amount}</p>
           <button className="action" disabled>
             Pay {amount}
           </button>

@@ -1,5 +1,34 @@
 # Work record
 
+## Review fixes · 24 December 2026 · Codex
+
+Branch `fix/review-hardening` starts at `9ff56c6`.
+Pre-change discrepancy record for documents 06 and 07 and migration 0001.
+The receipt trigger accepts an amount mismatch. The shipment checks allow a Razorpay dispatch without a matching capture. An order update can change the original deadline.
+Migration 0001 remains unchanged. Migration 0002 and the current SQL contract enforce the stricter rules.
+
+### Changes and evidence
+
+- R01, R02 and R15. Updated responsive dialogs, in-page filtering, focus restoration and image decoding checks. The three hidden dialog cases now release focus. Back restores the previous results.
+- R03 and R05. The store uses D1 catalogue revisions. The price endpoint validates selected options and recomputes the amount. All eight supplied T04 cases passed. The sample checkout stays read-only.
+- R06, R10 and R14. Added matching intent and evidence checks for product and shipping payments. A server-only reconciliation helper checks synthetic provider responses. No live payment route is enabled. The product capture fixes the deadline at its India date plus 14 calendar days.
+- R07. Receipt insertion requires a matching capture and an audited manual owner confirmation. Later changes cannot overwrite the issued snapshot.
+- R12. Replaced automatic owner access with a local sign-in challenge and a private per-run code. Added digest-only grants, expiry and idle checks, logout, origin checks, CSRF validation, login throttling, a restricted proxy header list and browser security headers.
+- Updated the [README](README.md) and documents 06 and 09. No HTTP contract changes.
+- Backed up the existing local D1 directory under the ignored `.local/before-evidence-vKFQje/`. The database held zero orders. `npm run db:local` applied 0002. `npm run seed:local` succeeded. See the README for rollback.
+- `python3 checks/verify.py` passed. Both built PNG pairs matched the original SHA-256 hashes. No private JPEGs or source maps appeared in public output.
+- `npm run check` passed lint, contract generation checks, type checks, 6 local test groups and all builds. The migration test verified transaction rollback on a mismatched legacy order. T10, T14, T18 and T20 were checked with synthetic evidence and local SQL. T21 and T25 remained green.
+- `CHROMIUM_PATH=/tmp/chromium npm run test:e2e` passed 11 tests in 36.4 seconds. No automated skips. T01, T02, T28 and T29 passed the covered browser checks. T06 rejected stale prices. T22 denied unauthenticated requests and revoked the session after logout.
+- Chromium 158.0.8127.0 checked home, collection, checkout and dashboard at 320, 390, 768, 1024 and 1440 px in light and dark modes. Inspected 390 and 1440 px screenshots for each. Inspected the sign-in page at 320, 390 and 1440 px in both modes. Local evidence is in `test-results/`.
+- An initial T04 test returned INVALID_LINES for an unknown group. Fixed validation order and reran it. Corrected TypeScript errors in the old session test and catalogue pagination. Vite still warns about Lucide client directives.
+- No deployment, paid resource, real identity, live charge or email. Hosted CI, spoken screen reader, native browser zoom, other browser engines, Google token verification, Razorpay signatures and webhooks, courier verification and receipt delivery remain untested. The local checks do not certify release readiness.
+
+### Next action
+
+Continue P2 from the reviewed fixes. Read documents 03–06 and 09–11.
+Implement the owner revision editor, publication controls and local image handling. Verify the real Google subject when test credentials are supplied.
+Keep payment collection off. Do not expose the local identity adapter outside the preview.
+
 ## P1 · Visual system · 24 December 2026 · Codex
 
 Branch `p1-visual-system` starts at tested P0 commit `a734a99`. Scope covers R01, R02 and R15.

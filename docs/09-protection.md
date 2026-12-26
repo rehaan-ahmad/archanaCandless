@@ -1,5 +1,13 @@
 # 09 · Protection and policies
 
+## Local identity adapter
+
+Local previews use the private per-run code described in the [README](../README.md).
+The Worker configuration contains the code digest. The sign-in request stays on loopback. Sign-in consumes a challenge that lasts two minutes.
+The local Worker limits attempts in memory. Use a shared limiter before production.
+Authenticated owner requests require a current grant. The server checks the origin and CSRF token for cookie-based writes.
+Use the Google checks below before any non-local access. Never deploy the local code adapter.
+
 ## Identities and private links
 
 Use Google Identity Services for the owner. Verify the signed ID token on the server.

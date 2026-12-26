@@ -1,5 +1,7 @@
 import { z } from 'zod';
-export const paise = z.int().nonnegative();
+import { paise } from './money';
+export { paise };
+export * from './pricing';
 export function dueDate(capture: Date) {
   return new Date(capture.getTime() + (14 * 24 * 60 + 330) * 60000).toISOString().slice(0, 10);
 }
@@ -9,4 +11,8 @@ export const publicProduct = z.strictObject({
   revision: z.int().positive(),
   name: z.string().min(1),
   basePaise: paise.positive(),
+  price: paise.positive(),
+  scent: z.string(),
+  photo: z.string(),
+  alt: z.string(),
 });

@@ -12,17 +12,23 @@ Keep this repository private. Use synthetic data only.
 3. Run `npm run dev`.
 4. Open the store at `http://localhost:5173`.
 5. Open the owner dashboard at `http://localhost:5174`.
-6. Stop the preview with Ctrl+C before running browser or database commands.
+6. Read the current code from `.local/owner-code` in a private editor.
+7. Enter the code in the owner sign-in form.
+8. Stop the preview with Ctrl+C before running database commands.
 
 The store has local previews at `/`, `/shop` and `/checkout`.
-The four candles and the bag are visual fixtures. Checkout is read-only.
+The Worker reads the four sample candles from local D1. It prices the sample bag from the published revision.
+Checkout is read-only. Hidden products and stale revisions block the sample quote.
 Use the theme selector on each site to choose System, Light or Dark.
 Playwright uses separate ports 15173 and 15174 with a temporary database.
 
 The preview builds the sites at startup. Restart it after edits.
 The proxies call one local Worker on loopback port 8787.
-Direct requests lack the private binding token. The dashboard sets a temporary test cookie.
-Anyone on the same computer can open the local preview. Do not share or tunnel the ports.
+Direct requests lack the private binding token.
+Each preview start generates a private access code. Restarting invalidates the previous code and sessions.
+Keep the code out of logs, screenshots and Git. Anyone with access to this file can sign in.
+Use a trusted local OS account. Do not share or tunnel the ports.
+The local identity adapter does not verify a Google identity. Live access remains disabled.
 The Worker uses Miniflare D1 and blocks outgoing service calls.
 The preview uses [local defaults](contracts/config.example.env). Leave credentials empty.
 Set `SIMULATE_STORAGE_FULL=true` for the storage alert. All live operations are off.
@@ -34,7 +40,7 @@ Set `SIMULATE_STORAGE_FULL=true` for the storage alert. All live operations are 
 | `npm ci` | Install the locked workspace dependencies. |
 | `npm run dev` | Apply migrations, seed the local database and start both sites and the Worker. |
 | `npm run db:local` | Apply pending numbered migrations in a local D1 batch per file. |
-| `npm run seed:local` | Apply migrations and add the synthetic Rose jar from the examples. |
+| `npm run seed:local` | Apply migrations and add four synthetic candles including the Rose jar. |
 | `npm run contracts` | Generate TypeScript definitions from the supplied OpenAPI file. |
 | `npm run lint` | Check generated definitions, formatting and ESLint rules. |
 | `npm run typecheck` | Check all TypeScript workspaces, tests and scripts. |
@@ -53,7 +59,9 @@ Stop the preview before copying or moving data.
 Save a private copy of `.local/d1` before a migration if the directory exists.
 To roll back, move the changed directory aside.
 Restore the copy with the matching code version.
-For a fresh P0 database, run `npm run seed:local` with no existing D1 directory.
+Migration 0002 stops if it finds inconsistent historical capture, deadline or settlement records.
+Review the private evidence before retrying. Never change a deadline to make an upgrade pass.
+For a fresh local database, run `npm run seed:local` with no existing D1 directory.
 Keep the release checks in the [release record](docs/12-release.md).
 
 ## Document map
