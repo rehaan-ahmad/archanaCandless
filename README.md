@@ -16,8 +16,8 @@ Keep this repository private. Use synthetic data only.
 7. Enter the code in the owner sign-in form.
 8. Stop the preview with Ctrl+C before running database commands.
 
-The store has local previews at `/`, `/shop` and `/checkout`.
-The Worker reads the four sample candles from local D1. It prices the sample bag from the published revision.
+The store has local previews at `/`, `/shop`, `/p/rose-jar` and `/checkout`.
+The Worker reads published revisions from local D1. It prices the sample bag from the published revision.
 Checkout is read-only. Hidden products and stale revisions block the sample quote.
 Use the theme selector on each site to choose System, Light or Dark.
 Playwright uses separate ports 15173 and 15174 with a temporary database.
@@ -32,6 +32,28 @@ The local identity adapter does not verify a Google identity. Live access remain
 The Worker uses Miniflare D1 and blocks outgoing service calls.
 The preview uses [local defaults](contracts/config.example.env). Leave credentials empty.
 Set `SIMULATE_STORAGE_FULL=true` for the storage alert. All live operations are off.
+
+### Try the local catalogue
+
+1. Open **Categories** in the owner dashboard to add a category or change its position.
+2. Open **Products**.
+3. Select **Duplicate** on a sample candle.
+4. Give the copy a new name and a unique slug.
+5. Check the description, price, category, options and photo descriptions.
+6. Select **Preview product**.
+7. Select **Save draft**.
+8. Select **Publish** on the saved row.
+9. Open `/shop` in a separate store window.
+10. Select **Hide** in the owner window.
+11. Refresh the store to check that the item is gone.
+
+An edit creates a new draft. The store keeps the last published revision until you publish again or hide the item.
+If another tab saves first, copy your unsaved changes before you reload.
+Use only synthetic photos. The local adapter accepts JPEG, PNG and WebP files up to 5 MB.
+It stores converted photos in the ignored `.local/photos` directory. Keep this directory with its matching D1 backup.
+Removing a photo from a draft leaves earlier revisions intact.
+The store can serve an uploaded photo only while a visible published revision uses it.
+The four bundled sample images remain static fixtures.
 
 ## Root commands
 

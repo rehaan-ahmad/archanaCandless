@@ -1,6 +1,17 @@
 import { createRoot } from 'react-dom/client';
-import { Shell, Popup, ArrowRight, Flower2, Gift, Tag, SlidersHorizontal } from '@candles/ui';
-import { Checkout, Summary, money } from './checkout';
+import {
+  Shell,
+  amount as money,
+  ProductView,
+  photoUrl,
+  Popup,
+  ArrowRight,
+  Flower2,
+  Gift,
+  Tag,
+  SlidersHorizontal,
+} from '@candles/ui';
+import { Checkout, Summary } from './checkout';
 import { useEffect, useState } from 'react';
 import { useStore, type Candle, sampleLine } from './data';
 import hero from './images/hero.webp';
@@ -8,48 +19,62 @@ import portrait from './images/portrait.webp';
 import gift from './images/gift.webp';
 import rose from './images/jar-0.webp';
 import lime from './images/jar-1.webp';
-import blush from './images/jar-2.webp';
+import { filterProducts, type Draft } from '@candles/domain';
 import olive from './images/jar-3.webp';
 import './store.css';
 
-const images = new Map([
-  ['test/rose', rose],
-  ['test/lime', lime],
-  ['test/ivory', lime],
-  ['test/blush', blush],
-  ['test/olive', olive],
-]);
 type Collection = { items: Candle[] };
 function Products({ items }: Collection) {
   return (
     <div className="products">
-      {items.map(({ id, name, scent, photo, alt, price }) => {
-        const image = images.get(photo);
-        return (
-          <article key={id}>
-            <Popup
-              label={'View ' + name}
-              trigger={
-                image ? (
-                  <img src={image} loading="lazy" width="627" height="627" alt={alt} />
-                ) : (
-                  <span>View {name}</span>
-                )
-              }
-            >
-              <h2>{name}</h2>
-              {image && <img src={image} loading="lazy" alt={alt} />}
-              <p>
-                {scent} · From {money(price)}
-              </p>
-              <small>Sample candle · Ordering is off.</small>
-            </Popup>
+      {items.map(({ id, slug, name, scent, photo, alt, price, variable }) => (
+        <article key={id}>
+          <a href={'/p/' + slug} aria-label={'View ' + name}>
+            <img src={photoUrl(photo)} loading="lazy" width="627" height="627" alt={alt} />
             <h3>{name}</h3>
-            <small>{scent}</small>
-            <div>From {money(price)}</div>
-          </article>
-        );
-      })}
+          </a>
+          <small>{scent}</small>
+          <div>
+            {variable ? 'From ' : ''}
+            {money(price)}
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+function Product({ candle }: { candle?: Candle }) {
+  const [item, setItem] = useState<Draft | null>();
+  useEffect(() => {
+    if (!candle) return;
+    const controller = new AbortController();
+    fetch('/api/v1/products/' + candle.slug, { signal: controller.signal })
+      .then(async (r) => {
+        if (!r.ok) throw Error();
+        return (await r.json()).data;
+      })
+      .then((data) => {
+        if (!controller.signal.aborted) setItem(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setItem(null);
+      });
+    return () => controller.abort();
+  }, [candle]);
+  return (
+    <div className="wrap">
+      <a className="back-link" href="/shop">
+        ← Collection
+      </a>
+      {!candle ? (
+        <p role="alert">This candle is unavailable.</p>
+      ) : item === null ? (
+        <button onClick={() => location.reload()}>Try again</button>
+      ) : item ? (
+        <ProductView item={item} />
+      ) : (
+        <p role="status">Loading…</p>
+      )}
     </div>
   );
 }
@@ -125,13 +150,12 @@ function Shop({ items: candles }: Collection) {
     return () => window.removeEventListener('popstate', sync);
   }, []);
   const params = new URLSearchParams(search);
-  const q = params.get('q')?.trim().toLowerCase() ?? '';
-  const scent = params.get('scent') ?? '';
   const sort = params.get('sort') ?? '';
-  const items = candles.filter(
-    (c) => (!scent || c.scent === scent) && (c.name + ' ' + c.scent).toLowerCase().includes(q)
-  );
-  if (sort) items.sort((a, b) => (a.price - b.price) * (sort === 'low' ? 1 : -1));
+  const items = filterProducts(candles, {
+    ...Object.fromEntries(params),
+    minPaise: params.has('minPaise') ? Number(params.get('minPaise')) : undefined,
+    maxPaise: params.has('maxPaise') ? Number(params.get('maxPaise')) : undefined,
+  });
   function change(key: string, value: string) {
     if (value) params.set(key, value);
     else params.delete(key);
@@ -139,21 +163,68 @@ function Shop({ items: candles }: Collection) {
     setSearch(location.search);
   }
   const filter = (
-    <label>
-      Scent
-      <select
-        value={scent}
-        onChange={(e) => {
-          change('scent', e.target.value);
-          e.currentTarget.closest('dialog')?.close();
+    <div className="facets">
+      {(['category', 'scent', 'size'] as const).map((key) => {
+        const values = new Map(
+          candles
+            .filter((c) => c[key])
+            .sort((a, b) =>
+              key === 'category'
+                ? a.categoryPosition - b.categoryPosition || a.category.localeCompare(b.category)
+                : a[key].localeCompare(b[key])
+            )
+            .map((c) => [key === 'category' ? c.categorySlug : c[key], c[key]])
+        );
+        if (!values.size) return null;
+        return (
+          <label key={key}>
+            {key[0].toUpperCase() + key.slice(1)}
+            <select
+              value={params.get(key) ?? ''}
+              onChange={(e) => {
+                change(key, e.target.value);
+                e.currentTarget.closest('dialog')?.close();
+              }}
+            >
+              <option value="">All {key === 'category' ? 'categories' : key + 's'}</option>
+              {[...values].map(([id, label]) => (
+                <option value={id} key={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        );
+      })}
+      <form
+        key={search}
+        onSubmit={(event) => {
+          event.preventDefault();
+          const form = new FormData(event.currentTarget);
+          for (const key of ['minPaise', 'maxPaise']) {
+            const value = form.get(key);
+            if (value) params.set(key, String(Math.round(Number(value) * 100)));
+            else params.delete(key);
+          }
+          change('sort', sort);
+          event.currentTarget.closest('dialog')?.close();
         }}
       >
-        <option value="">All scents</option>
-        {[...new Set(candles.map((c) => c.scent).filter(Boolean))].map((value) => (
-          <option key={value}>{value}</option>
+        {['minPaise', 'maxPaise'].map((key, i) => (
+          <label key={key}>
+            {i ? 'Max ₹' : 'Min ₹'}
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              name={key}
+              defaultValue={params.has(key) ? Number(params.get(key)) / 100 : ''}
+            />
+          </label>
         ))}
-      </select>
-    </label>
+        <button>Apply</button>
+      </form>
+    </div>
   );
   return (
     <div className="wrap">
@@ -201,13 +272,15 @@ function Shop({ items: candles }: Collection) {
           Sort
           <select value={sort} onChange={(e) => change('sort', e.target.value)}>
             <option value="">Featured</option>
+            <option value="newest">Newest</option>
             <option value="low">Price ↑</option>
             <option value="high">Price ↓</option>
           </select>
         </label>
       </div>
       {!items.length && <p role="alert">No candles match these filters.</p>}
-      {(q || scent) && <a href="/shop">Clear filters</a>}
+      {params.has('q') && <p>Search results for “{params.get('q')}”</p>}
+      {params.size > 0 && <a href="/shop">Clear filters</a>}
       <Products items={items} />
       <p className="count">
         Showing {items.length} of {items.length} candles
@@ -217,12 +290,27 @@ function Shop({ items: candles }: Collection) {
 }
 function Store() {
   const data = useStore();
+  useEffect(() => {
+    const canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    canonical.href = location.origin + location.pathname;
+    document.head.append(canonical);
+    return () => canonical.remove();
+  }, []);
   const path = location.pathname;
-  const title = path === '/shop' ? 'Collection' : path === '/checkout' ? 'Checkout' : 'Home';
+  const detail = path.startsWith('/p/');
+  const candle = data?.items.find((c) => c.slug === path.slice(3));
+  const title = detail
+    ? (candle?.name ?? 'Candle')
+    : path === '/shop'
+      ? 'Collection'
+      : path === '/checkout'
+        ? 'Checkout'
+        : 'Home';
   const unavailable =
     data === null ? (
       <p role="alert">
-        Could not verify prices. <button onClick={() => location.reload()}>Retry</button>
+        Could not verify prices. <button onClick={() => location.reload()}>Try again</button>
       </p>
     ) : (
       <p role="status">Loading…</p>
@@ -246,6 +334,8 @@ function Store() {
     <Shell title={title} bag={bag} count={data?.quote ? sampleLine.quantity : 0}>
       {!data ? (
         unavailable
+      ) : detail ? (
+        <Product key={candle?.revision} candle={candle} />
       ) : path === '/checkout' ? (
         <Checkout quote={data.quote} />
       ) : path === '/shop' ? (

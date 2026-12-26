@@ -1,8 +1,6 @@
 import { sampleLine, type QuoteProps } from './data';
 import rose from './images/jar-0.webp';
-export const money = (paise: number) =>
-  (paise / 100).toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
-
+import { amount as money } from '@candles/ui';
 const shippingNotice = (
   <p>
     Shipping costs extra. We will weigh the packed parcel and email the courier charge before

@@ -1,3 +1,4 @@
+import { Catalogue } from './catalogue';
 import { createRoot } from 'react-dom/client';
 import { useState, useEffect, type FormEvent } from 'react';
 import { Shell, useData } from '@candles/ui';
@@ -65,20 +66,34 @@ function Dashboard({ csrfToken }: { csrfToken: string }) {
     }
   }
   return (
-    <Shell title="Owner dashboard">
-      {status}
-      {data && (
+    <Shell
+      title={
+        location.pathname === '/products'
+          ? 'Products'
+          : location.pathname === '/categories'
+            ? 'Categories'
+            : 'Owner dashboard'
+      }
+    >
+      {['/categories', '/products'].includes(location.pathname) ? (
+        <Catalogue token={csrfToken} products={location.pathname === '/products'} />
+      ) : (
         <>
-          {data.storageFull && <p role="alert">Storage limit reached. Payments paused.</p>}
-          <div className="row">
-            <strong>Live payments</strong>Off
-          </div>
-          <h2 id="mail">Local mail</h2>
-          {mail.status}
-          {mail.data?.items.map((message, i) => (
-            <p key={i}>{message}</p>
-          ))}
-          {mail.data?.items.length === 0 && <p>No test messages.</p>}
+          {status}
+          {data && (
+            <>
+              {data.storageFull && <p role="alert">Storage limit reached. Payments paused.</p>}
+              <div className="row">
+                <strong>Live payments</strong>Off
+              </div>
+              <h2 id="mail">Local mail</h2>
+              {mail.status}
+              {mail.data?.items.map((message, i) => (
+                <p key={i}>{message}</p>
+              ))}
+              {mail.data?.items.length === 0 && <p>No test messages.</p>}
+            </>
+          )}
         </>
       )}
       <button className="action" onClick={logout}>

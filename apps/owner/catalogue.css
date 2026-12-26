@@ -1,0 +1,120 @@
+.catalogue,
+.editor {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.catalogue,
+.catalogue * {
+  min-inline-size: 0;
+}
+.product-row,
+.photo-row {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding-block: 20px;
+  border-bottom: 1px solid var(--rule);
+}
+.catalogue .row {
+  margin-bottom: 0;
+}
+.product-row img,
+.photo-row img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius);
+}
+.product-row h3 {
+  margin-top: 4px;
+  font-size: 24px;
+}
+.product-row > .actions {
+  grid-column: 1/-1;
+}
+.catalogue .actions,
+.category-form,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.catalogue button,
+.catalogue summary {
+  color: var(--action);
+  font-weight: 600;
+  min-height: 44px;
+  min-width: 44px;
+}
+.catalogue .action {
+  color: var(--on-action);
+}
+.category-form {
+  border-bottom: 1px solid var(--rule);
+  padding-block: 24px;
+  align-items: end;
+}
+.category-form label {
+  flex: 1 1 180px;
+}
+.category-form label:has(input[name='position']) {
+  flex-basis: 90px;
+}
+.editor,
+.fields,
+.choice {
+  display: grid;
+  gap: 18px;
+}
+.editor section,
+.editor details {
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+.editor h3 {
+  margin: 0 0 12px;
+  font-size: 26px;
+}
+.editor fieldset {
+  padding: 16px;
+  border: 1px solid var(--rule);
+  margin: 16px 0;
+}
+.check input {
+  width: 22px;
+  margin: 0;
+  accent-color: var(--action);
+}
+.choice {
+  grid-column: 1/-1;
+}
+.photo-row {
+  margin-bottom: 16px;
+}
+.catalogue [role='alert'] {
+  padding: 16px;
+  background: var(--panel);
+  position: sticky;
+  bottom: 8px;
+}
+@media (min-width: 680px) {
+  .product-row {
+    grid-template-columns: 100px minmax(0, 1fr) auto;
+  }
+  .product-row > .actions {
+    grid-column: auto;
+  }
+  .fields,
+  .choice {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.owner .catalogue + button.action {
+  margin-top: 40px;
+  background: none;
+  color: var(--action);
+  border: 1px solid var(--outline);
+}

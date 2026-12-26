@@ -1,3 +1,4 @@
+import { localPhotos } from './photos';
 import { createHash, randomBytes } from 'node:crypto';
 import { Miniflare } from 'miniflare';
 import { build } from 'esbuild';
@@ -57,7 +58,9 @@ export async function runtime(
   const token = crypto.randomUUID();
   if (!/^http:\/\/localhost:(5174|15174)$/.test(ownerOrigin) || !/^[a-f0-9]{64}$/.test(ownerCode))
     throw Error('Invalid local owner configuration');
+  const photos = localPhotos(persist);
   const mf = new Miniflare({
+    serviceBindings: { IMAGES: photos.service },
     host: '127.0.0.1',
     port: persist ? 8787 : 0,
     modules: true,
@@ -74,7 +77,7 @@ export async function runtime(
     },
     outboundService: () => new Response(null, { status: 403 }),
   });
-  return { mf, token, ownerCode };
+  return { mf, token, ownerCode, photos };
 }
 export async function migrate(db: D1Database) {
   await db.exec('CREATE TABLE IF NOT EXISTS d1_migrations(name TEXT PRIMARY KEY)');

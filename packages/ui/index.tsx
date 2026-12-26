@@ -109,7 +109,9 @@ export function Shell({
   const links = owner ? (
     <>
       <a href="/">Dashboard</a>
-      <a href="#mail" onClick={(event) => event.currentTarget.closest('dialog')?.close()}>
+      <a href="/products">Products</a>
+      <a href="/categories">Categories</a>
+      <a href="/#mail" onClick={(event) => event.currentTarget.closest('dialog')?.close()}>
         Local mail
       </a>
     </>
@@ -220,3 +222,4 @@ export function useData<T>(path: string) {
     ) : null,
   };
 }
+export { ProductView, photoUrl, amount } from './product';

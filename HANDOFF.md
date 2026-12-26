@@ -1,5 +1,36 @@
 # Work record
 
+## P2 · Catalogue · 24 December 2026 · Codex
+
+Branch `p2-catalogue` starts at the reviewed commit `c201ca7`. Scope covers R03–R05 and R12.
+
+### Changes
+
+- Added the owner product editor, category controls, preview, revision history in D1, publication and hiding. A D1 batch checks the version and records the change in the audit log.
+- Added collection filters, sorting, product pages and galleries. The store revalidates published data on navigation and focus. The bag and checkout still use the read-only sample.
+- The existing local owner challenge protects all ten owner catalogue operations. Changes require the owner origin and CSRF token. The Worker checks option charges and photo metadata before publication.
+- The local image adapter uses a two-minute, single-use upload ticket. It checks the signature, type, size and pixel count. It converts photos to WebP with a maximum edge of 1600 px. The store checks the current published revision before serving each upload.
+- No discrepancy required a contract change. The supplied upload operation issues the local ticket. The local proxy handles the file transfer. There is no category deletion operation.
+- No migration. The previous migrations remain unchanged. See the [local preview and recovery instructions](README.md). For rollback, use the previous code with its matching private database and photo backup.
+
+### Evidence
+
+- `python3 checks/verify.py` passed the asset, link, 47-operation, ledger, example and schema checks. Both built PNG pairs match the original hashes. The build scans found no private JPEGs, source maps, credential markers or unsupported payment providers.
+- `npm run check` passed the generated contract check, formatting, lint, TypeScript, 10 local test groups and all three builds. Zero failures and zero skips. Initial JSX and TypeScript errors were corrected. Vite still warns about ignored Lucide client directives.
+- `CHROMIUM_PATH=/tmp/chromium npm run test:e2e` passed 13 tests in 39.8 seconds. Zero failures and zero skips. The tests used a separate temporary D1 database and in-memory photos.
+- T03 passed. Search, category, size, scent, price bounds, price order, Back, Forward and clearing an empty result worked without sign-in. The Worker returned 304 for an unchanged catalogue. Publication changed its ETag.
+- T07 passed. A separate visitor could see only the published revision. Saving a new draft kept the previous revision visible. Hiding removed the listing, detail and access to the uploaded photos. Tested cover selection, galleries, all three option kinds, duplicate drafts, category edits, invalid publication and idempotent retries. All three private JPEGs were rejected locally.
+- T08 passed. Two concurrent saves returned one 200 and one 409. A second editor tab displayed the conflict. The synthetic paid line stayed unchanged after publication and hiding. The deadline remained 14 calendar days from verified product capture in India. No receipt was issued before manual confirmation.
+- T22 passed locally for absent sessions and a session bound to a different synthetic subject. All ten owner catalogue operations returned 401 without private data. Wrong origins and invalid CSRF tokens returned 403. The Google identity check remains open.
+- Inspected the product list, editor, preview, categories, product page, home, collection, checkout and owner dashboard at 390 and 1440 px in light and dark modes. No horizontal overflow at 320 px. Screenshots are in the ignored `test-results/` directory.
+- No hosted CI, Google token verification, Cloudinary upload, live payment, real mail or deployment. No paid service was used. Other browser engines and spoken screen reader tests remain open. The owner must supply the Google subject, credentials and approved catalogue content before release.
+
+### Next action
+
+Start P3 from the tested P2 commit. Read documents 03, 05, 06, 09–11 and the pricing examples.
+Add buyer option controls, a label preview, editable bag lines and the address form.
+Run T04–T06, T23 and T30. No owner decision blocks the local work. Keep payment collection off.
+
 ## Review fixes · 24 December 2026 · Codex
 
 Branch `fix/review-hardening` starts at `9ff56c6`.

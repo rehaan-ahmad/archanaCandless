@@ -234,3 +234,41 @@ button:disabled {
     display: none;
   }
 }
+.products article > a {
+  display: block;
+}
+.products img {
+  aspect-ratio: 1;
+}
+.back-link {
+  justify-content: flex-start;
+  margin-top: 24px;
+}
+.facets,
+.facets form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+.filters .facets label {
+  display: block;
+  margin: 0;
+  max-width: 100%;
+}
+.facets input,
+.facets select {
+  margin: 4px 0 0;
+  max-width: 160px;
+}
+.facets input {
+  width: 90px;
+}
+.facets button {
+  text-decoration: underline;
+}
+dialog .facets > label,
+dialog .facets select {
+  width: 100%;
+  max-width: 100%;
+}

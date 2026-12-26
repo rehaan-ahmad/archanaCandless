@@ -13,7 +13,7 @@ const origins = e2e
   ? { store: 'http://localhost:15173', owner: 'http://localhost:15174' }
   : localConfig();
 const output = e2e ? 'dist-e2e' : 'dist';
-const { mf, token, ownerCode } = await runtime(
+const { mf, token, ownerCode, photos } = await runtime(
   !e2e,
   process.env.SIMULATE_STORAGE_FULL === 'true',
   origins.owner,
@@ -71,6 +71,66 @@ try {
         if (!URL.canParse(path, origin)) return deny();
         const url = new URL(path, origin);
         if (url.origin !== origin.origin) return deny();
+        // Local Cloudinary substitute. Draft photos use the same session as the editor.
+        const media = url.pathname.match(
+          site === 'owner'
+            ? /^\/api\/v1\/owner\/local-photo\/([a-f0-9-]{36})$/
+            : /^\/local-photo\/([a-f0-9-]{36})$/
+        );
+        if (media) {
+          const id = media[1];
+          try {
+            if (site === 'owner') {
+              const auth = await mf.dispatchFetch(origin.origin + '/api/v1/owner/session', {
+                headers: {
+                  'x-binding': token,
+                  'x-audience': 'owner',
+                  cookie: req.headers.cookie ?? '',
+                },
+              });
+              if (!auth.ok) return deny();
+              const { data } = (await auth.json()) as { data: { csrfToken: string } };
+              if (req.method === 'PUT') {
+                if (
+                  req.headers.origin !== origin.origin ||
+                  req.headers['x-csrf-token'] !== data.csrfToken
+                )
+                  return deny();
+                const chunks: Buffer[] = [];
+                let size = 0;
+                for await (const chunk of req) {
+                  size += chunk.length;
+                  if (size > 5_000_000) return deny();
+                  chunks.push(chunk);
+                }
+                const photo = await photos.upload(
+                  id,
+                  req.headers['content-type'] ?? '',
+                  Buffer.concat(chunks)
+                );
+                res
+                  .writeHead(201, { 'content-type': 'application/json' })
+                  .end(JSON.stringify({ data: photo, traceId: crypto.randomUUID() }));
+                return;
+              }
+            } else if (
+              !(await db
+                .prepare(
+                  `SELECT 1 FROM products p JOIN revisions r ON p.id=r.product_id AND p.current_rev=r.rev, json_each(r.details,'$.photos') photo WHERE p.hidden=0 AND json_extract(photo.value,'$.publicId')=? LIMIT 1`
+                )
+                .bind('local/' + id)
+                .first())
+            )
+              return deny();
+            if (req.method !== 'GET') return deny();
+            const bytes = await photos.read(id);
+            if (!bytes) return deny();
+            res.writeHead(200, { 'content-type': 'image/webp' }).end(bytes);
+          } catch {
+            deny();
+          }
+          return;
+        }
         if (url.pathname.startsWith('/api/')) {
           if (route(req.method!, url.pathname)?.audience !== site) return deny();
           if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')
@@ -81,6 +141,7 @@ try {
             'origin',
             'x-csrf-token',
             'idempotency-key',
+            'if-none-match',
             ...(site === 'owner' ? ['cookie'] : []),
           ]) {
             const value = req.headers[name];
@@ -104,6 +165,11 @@ try {
               headers: Object.fromEntries(headers),
               body: size ? Buffer.concat(chunks) : undefined,
             });
+            const etag = response.headers.get('etag');
+            if (etag && site === 'store') {
+              res.setHeader('ETag', etag);
+              res.setHeader('Cache-Control', 'no-cache');
+            }
             const cookie = response.headers.get('set-cookie');
             if (site === 'owner' && cookie) res.setHeader('Set-Cookie', cookie);
             if (response.status === 429) res.setHeader('Retry-After', '60');
@@ -118,7 +184,10 @@ try {
         if (!['GET', 'HEAD'].includes(req.method!)) return deny();
         const file =
           url.pathname === '/' ||
-          (site === 'store' && ['/shop', '/checkout'].includes(url.pathname))
+          (site === 'owner' && ['/products', '/categories'].includes(url.pathname)) ||
+          (site === 'store' &&
+            (['/shop', '/checkout'].includes(url.pathname) ||
+              /^\/p\/[a-z0-9-]+$/.test(url.pathname)))
             ? '/index.html'
             : url.pathname;
         if (!/^\/(index\.html|assets\/[\w.-]+\.(js|css|png|woff2|webp))$/.test(file)) return deny();

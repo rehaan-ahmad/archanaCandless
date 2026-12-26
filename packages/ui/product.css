@@ -1,0 +1,41 @@
+.product-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  margin-top: 32px;
+}
+.product-view img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius);
+}
+.product-view h1,
+.product-view h2 {
+  margin-top: 12px;
+}
+.product-view p {
+  white-space: pre-line;
+}
+.thumbnails {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.thumbnails button {
+  width: 68px;
+}
+.thumbnails [aria-pressed='true'] {
+  outline: 2px solid var(--action);
+  outline-offset: 3px;
+}
+.option-summary {
+  border-top: 1px solid var(--rule);
+  padding: 18px 0;
+}
+@media (min-width: 768px) {
+  .product-view {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5%;
+  }
+}

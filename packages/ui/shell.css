@@ -117,14 +117,15 @@ img {
 }
 .skip {
   position: fixed;
-  top: -100%;
+  top: 10px;
+  clip-path: inset(100%);
   left: 10px;
   background: var(--panel);
   padding: 10px;
   z-index: 5;
 }
 .skip:focus {
-  top: 10px;
+  clip-path: none;
 }
 header {
   border-bottom: 1px solid var(--rule);
@@ -285,4 +286,12 @@ main {
 }
 .login button {
   margin-top: 24px;
+}
+@media (min-width: 768px) and (max-width: 1080px) {
+  .mast .desktop a[href='/#mail'] {
+    display: none;
+  }
+  .mast .desktop {
+    gap: 12px;
+  }
 }

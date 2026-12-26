@@ -3,6 +3,8 @@ import { randomBytes } from 'node:crypto';
 process.env.E2E_OWNER_CODE ??= randomBytes(32).toString('hex');
 export default defineConfig({
   testDir: 'tests',
+  // All browser tests share one temporary catalogue.
+  workers: 1,
   testMatch: '*.spec.ts',
   use: { launchOptions: { executablePath: process.env.CHROMIUM_PATH } },
   webServer: {

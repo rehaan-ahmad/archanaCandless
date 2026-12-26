@@ -112,3 +112,55 @@ export function priceLine(
     linePaise: paise.parse(quantity * unitPaise),
   };
 }
+
+const photo = z.strictObject({
+  publicId: id,
+  alt: z.string().trim().max(250),
+  version: z.int().positive(),
+  position: z.int().nonnegative(),
+  width: z.int().positive(),
+  height: z.int().positive(),
+});
+export const draft = z.strictObject({
+  name: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(5000).default(''),
+  categoryId: z.string().max(128).default(''),
+  basePaise: paise.default(0),
+  photos: z.array(photo).max(8).default([]),
+  groups: groups.default([]),
+  attributes: z
+    .strictObject({
+      scent: z.string().trim().min(1).max(100).optional(),
+      size: z.string().trim().max(100).optional(),
+      wax: z.string().trim().max(100).optional(),
+      netWeight: z.string().trim().max(100).optional(),
+      burnTime: z.string().trim().max(100).optional(),
+    })
+    .default({}),
+  featuredRank: z.int().nonnegative().default(0),
+});
+export type Draft = z.infer<typeof draft>;
+export type Category = {
+  id: string;
+  name: string;
+  slug: string;
+  version: number;
+  position: number;
+};
+export type ProductRecord = {
+  id: string;
+  slug: string;
+  version: number;
+  revision: number;
+  published: number | null;
+  state: string;
+  details: Draft;
+};
+export function variablePrice(product: Details) {
+  return product.groups.some((g) => {
+    if (g.kind === 'text') return !g.required && g.textPaise > 0;
+    const amounts = g.choices.filter((c) => !c.disabled).map((c) => c.extraPaise);
+    if (!g.required) amounts.push(0);
+    return new Set(amounts).size > 1;
+  });
+}

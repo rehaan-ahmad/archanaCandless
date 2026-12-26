@@ -1,11 +1,13 @@
-import type { D1Database } from '@cloudflare/workers-types';
-import { route, query } from '@candles/contracts';
+import { CatalogueError, edit, ownerList, inspect } from './editor';
+import type { D1Database, Fetcher } from '@cloudflare/workers-types';
+import { route, query, catalogueWrites } from '@candles/contracts';
 import { SelectionError } from '@candles/domain';
 import { authorize, OwnerError, type LocalOwner } from './owner';
-import { catalogue, quote } from './catalogue';
+import { catalogue, quote, readProduct } from './catalogue';
 import { localAdapters } from './adapters';
 interface Env extends LocalOwner {
   DB: D1Database;
+  IMAGES: Fetcher;
   TOKEN: string;
 
   ENVIRONMENT: string;
@@ -18,7 +20,7 @@ export default {
     const url = new URL(request.url);
     const traceId = crypto.randomUUID();
     function reply(data: object, status = 200, cookie?: string) {
-      return Response.json(status === 200 ? { traceId, data } : { traceId, ...data }, {
+      return Response.json(status < 300 ? { traceId, data } : { traceId, ...data }, {
         status,
         headers: {
           'Cache-Control': 'no-store',
@@ -44,7 +46,10 @@ export default {
         if (auth) return reply(auth.data, 200, auth.cookie);
       }
       const parsed = query.safeParse(Object.fromEntries(url.searchParams));
-      if (!parsed.success || url.searchParams.getAll('limit').length > 1)
+      if (
+        !parsed.success ||
+        [...url.searchParams.keys()].some((key) => url.searchParams.getAll(key).length > 1)
+      )
         return reply(
           {
             code: 'INVALID_QUERY',
@@ -58,17 +63,57 @@ export default {
         adapters = localAdapters(env.STORAGE_FULL);
         providers.set(env, adapters);
       }
+      if (Object.hasOwn(catalogueWrites, op.id)) {
+        const result = await edit(
+          env.DB,
+          env.IMAGES,
+          request,
+          op.id as keyof typeof catalogueWrites,
+          op.params.id,
+          traceId
+        );
+        return reply(result.data, result.status);
+      }
+      let cursor = '';
+      if (parsed.data.cursor) {
+        try {
+          cursor = atob(parsed.data.cursor);
+          if (!/^[a-zA-Z0-9_-]{1,128}$/.test(cursor)) throw Error();
+        } catch {
+          return reply({ code: 'INVALID_QUERY', message: 'Invalid cursor.' }, 422);
+        }
+      }
       switch (op.id) {
+        case 'ownerCategories':
+        case 'ownerProducts':
+          return reply(
+            await ownerList(
+              env.DB,
+              op.id === 'ownerProducts',
+              url.searchParams,
+              parsed.data.limit ?? 50,
+              cursor
+            )
+          );
+        case 'inspectProduct':
+          return reply(await inspect(env.DB, op.params.id));
+        case 'readProduct': {
+          const product = await readProduct(env.DB, op.params.slug);
+          if (!product) throw new CatalogueError(404, 'Product not found.');
+          return reply(product);
+        }
         case 'listProducts': {
-          let cursor = '';
-          if (parsed.data.cursor) {
-            try {
-              cursor = decodeURIComponent(atob(parsed.data.cursor));
-            } catch {
-              return reply({ code: 'INVALID_QUERY', message: 'Invalid cursor.' }, 422);
-            }
-          }
-          return reply(await catalogue(env.DB, parsed.data.limit ?? 50, cursor));
+          const data = await catalogue(env.DB, parsed.data.limit ?? 50, cursor, parsed.data);
+          const hash = await crypto.subtle.digest(
+            'SHA-256',
+            new TextEncoder().encode(JSON.stringify(data))
+          );
+          const etag = '"' + btoa(String.fromCharCode(...new Uint8Array(hash))) + '"';
+          if (request.headers.get('if-none-match') === etag)
+            return new Response(null, { status: 304, headers: { etag } });
+          const response = reply(data);
+          response.headers.set('ETag', etag);
+          return response;
         }
         case 'priceBag': {
           if (!request.headers.get('content-type')?.startsWith('application/json'))
@@ -91,6 +136,20 @@ export default {
       }
       return reply({ code: 'NOT_FOUND', message: 'Unavailable.' }, 404);
     } catch (error) {
+      if (error instanceof CatalogueError)
+        return reply(
+          {
+            code:
+              error.status === 409
+                ? 'CONFLICT'
+                : error.status === 404
+                  ? 'NOT_FOUND'
+                  : 'INVALID_DATA',
+            message: error.message,
+            fields: { [error.field]: error.message },
+          },
+          error.status
+        );
       if (error instanceof OwnerError) {
         if (error.status === 403) return forbidden();
         return reply(

@@ -14,5 +14,14 @@ export const publicProduct = z.strictObject({
   price: paise.positive(),
   scent: z.string(),
   photo: z.string(),
+  description: z.string(),
+  category: z.string(),
+  categorySlug: z.string(),
+  categoryPosition: z.int(),
+  size: z.string(),
+  createdAt: z.string(),
+  featuredRank: z.number(),
+  variable: z.boolean(),
   alt: z.string(),
 });
+export { filterProducts } from './filter';
