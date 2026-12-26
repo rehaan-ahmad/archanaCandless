@@ -10,7 +10,11 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev',
     url: 'http://localhost:15174',
-    env: { E2E_OWNER_CODE: process.env.E2E_OWNER_CODE, E2E: 'true', SIMULATE_STORAGE_FULL: 'true' },
+    env: {
+      E2E_OWNER_CODE: process.env.E2E_OWNER_CODE,
+      E2E: 'true',
+      SIMULATE_STORAGE_FULL: 'false',
+    },
     timeout: 90000,
   },
 });

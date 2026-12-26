@@ -26,16 +26,20 @@ export async function grant(
 }
 export function cookie(kind: 'checkout' | 'status', value: string) {
   return (
-    kind + '=' + value + '; HttpOnly; Secure; SameSite=Strict; Max-Age=1800; Path=/api/v1/' + kind
+    kind +
+    '_session=' +
+    value +
+    '; HttpOnly; Secure; SameSite=Strict; Max-Age=1800; Path=/api/v1/' +
+    kind
   );
 }
 export async function subject(db: D1Database, kind: 'checkout' | 'status', request: Request) {
   const values = (request.headers.get('cookie') ?? '')
     .split(';')
     .map((v) => v.trim())
-    .filter((v) => v.startsWith(kind + '='));
+    .filter((v) => v.startsWith(kind + '_session='));
   if (values.length !== 1) throw denied();
-  const token = values[0].slice(kind.length + 1);
+  const token = values[0].slice(kind.length + 9);
   const id = await db
     .prepare(
       'SELECT subject FROM grants WHERE digest=? AND kind=? AND revoked_at IS NULL AND expires_at>?'

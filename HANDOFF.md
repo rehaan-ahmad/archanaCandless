@@ -1,5 +1,16 @@
 # Work record
 
+## P4 · Product payment · 25 December 2026
+
+Branch `p4-payments` starts at `81b5c8a`. The Worker checks the buyer, acceptance, published revisions and options. It saves the frozen lines and one local provider reference per operation. The scoped checkout cookie and CSRF token protect verification. The mock provider signs the exact event body with a different key from the checkout callback. The capture transaction fixes the deadline and queues both notices. No receipt is issued here.
+
+- T09–T12 passed with synthetic provider records. A capture without the browser callback queued two jobs. Bad signatures failed. A repeated paid event and late failure preserved one capture. Retrying a lost response returned the same provider order. The adapter creates its reference locally. A network timeout inside a real provider call remains untested.
+- T26 rejected a browser fee. No approved fee method is configured. The supplied contract permits zero separate fees only. T21 blocked a valid checkout with a simulated full database.
+- `npm run check` passed 13 test groups and the builds. Chromium passed 15 tests in 46.9 seconds, including T30 disconnect and reconnect. Inspected Payment and Paid at 390 and 1440 px in both themes. No overflow at 320 px. Evidence is in `test-results/`.
+- Repeated 13 tests after aligning cookie names with OpenAPI. Type checks passed after adding a simulated failure control and removing the empty paid summary. Repeat browser checks in P5. No changes to supplied contracts.
+- The test-only checkout transport runs on loopback. No live calls, real Razorpay signing tests, external email or deployment. Start P5 with the owner queue, confirmation, receipt and private status flow.
+
+
 ## P3 · Customisation · 24 December 2026
 
 Branch `p3-customisation` starts at `6b939fd`. Added product choices, an optional owner-selected label area, editable bag lines, server pricing and address review. The open attributes object holds the preview setting. No contract change.

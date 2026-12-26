@@ -132,7 +132,15 @@ try {
           return;
         }
         if (url.pathname.startsWith('/api/')) {
-          if (route(req.method!, url.pathname)?.audience !== site) return deny();
+          if (
+            route(req.method!, url.pathname)?.audience !== site &&
+            !(
+              site === 'store' &&
+              req.method === 'POST' &&
+              url.pathname === '/api/v1/checkout/local'
+            )
+          )
+            return deny();
           if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')
             return deny();
           const headers = new Headers();
@@ -142,7 +150,7 @@ try {
             'x-csrf-token',
             'idempotency-key',
             'if-none-match',
-            ...(site === 'owner' ? ['cookie'] : []),
+            'cookie',
           ]) {
             const value = req.headers[name];
             if (typeof value === 'string') headers.set(name, value);
@@ -171,7 +179,7 @@ try {
               res.setHeader('Cache-Control', 'no-cache');
             }
             const cookie = response.headers.get('set-cookie');
-            if (site === 'owner' && cookie) res.setHeader('Set-Cookie', cookie);
+            if (cookie) res.setHeader('Set-Cookie', cookie);
             if (response.status === 429) res.setHeader('Retry-After', '60');
             res
               .writeHead(response.status, { 'Content-Type': 'application/json' })

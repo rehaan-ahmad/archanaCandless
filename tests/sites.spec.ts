@@ -1,6 +1,6 @@
 import { signIn } from './signin';
 import { test, expect } from '@playwright/test';
-test('T21 storage limit and local audience isolation', async ({ page, request }) => {
+test('Local audience isolation', async ({ page, request }) => {
   const store = 'http://localhost:15173';
   const owner = 'http://localhost:15174';
   const summary = '/api/v1/owner/summary';
@@ -12,14 +12,14 @@ test('T21 storage limit and local audience isolation', async ({ page, request })
   expect(
     (await request.get(owner, { headers: { origin: 'https://example.invalid' } })).status()
   ).toBe(403);
-  expect((await request.post(store + '/api/v1/checkout', { data: {} })).status()).toBe(503);
+  expect((await request.post(store + '/api/v1/checkout', { data: {} })).status()).toBe(403);
   for (const [site, url] of Object.entries({ store, owner })) {
     if (site === 'owner') await signIn(page);
     else await page.goto(url);
     await expect(
       page
         .locator('main')
-        .getByText(site === 'store' ? 'Rose jar' : 'Storage limit reached. Payments paused.', {
+        .getByText(site === 'store' ? 'Rose jar' : 'Live payments', {
           exact: true,
         })
         .filter({ visible: true })

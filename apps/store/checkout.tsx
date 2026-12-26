@@ -1,3 +1,4 @@
+import { Payment } from './payment';
 import { useState } from 'react';
 import { buyerSchema, type Buyer } from '@candles/domain';
 import { amount } from '@candles/ui';
@@ -23,25 +24,20 @@ export function Checkout({ bag }: { bag: Bag }) {
       <p>Bag → Details → Review → Payment</p>
       <a href="/bag">Return to bag</a>
       <div className="columns">
-        <aside>
-          <details>
-            <summary>Order summary · {total}</summary>
-            <Summary bag={bag} />
-          </details>
-          <div className="wide">
-            <h2>Order summary</h2>
-            <Summary bag={bag} />
-          </div>
-        </aside>
+        {bag.lines.length > 0 && (
+          <aside>
+            <details>
+              <summary>Order summary · {total}</summary>
+              <Summary bag={bag} />
+            </details>
+            <div className="wide">
+              <h2>Order summary</h2>
+              <Summary bag={bag} />
+            </div>
+          </aside>
+        )}
         {review ? (
-          <section>
-            <h2>Review</h2>
-            <p>{Object.values(review).join(' · ')}</p>
-            <button onClick={() => set(undefined)}>Edit details</button>
-            <button className="action" disabled>
-              Pay {total}
-            </button>
-          </section>
+          <Payment bag={bag} buyer={review} edit={() => set(undefined)} />
         ) : (
           <form
             onSubmit={(e) => {

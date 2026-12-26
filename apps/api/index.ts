@@ -1,3 +1,4 @@
+import { start, payment, webhook } from './payments';
 import { CatalogueError, edit, ownerList, inspect } from './editor';
 import type { D1Database, Fetcher } from '@cloudflare/workers-types';
 import { route, query, catalogueWrites } from '@candles/contracts';
@@ -37,10 +38,13 @@ export default {
       !['localhost', '127.0.0.1'].includes(url.hostname)
     )
       return forbidden();
-    const op = route(request.method, url.pathname);
-    if (!op || op.audience === 'worker' || request.headers.get('x-audience') !== op.audience)
-      return forbidden();
+    const simulate = url.pathname === '/api/v1/checkout/local' && request.method === 'POST';
+    const op = route(request.method, simulate ? '/api/v1/checkout/verify' : url.pathname);
+    if (!op || request.headers.get('x-audience') !== op.audience) return forbidden();
     try {
+      if (op.id === 'providerEvent')
+        return reply(await webhook(env.DB, request, env.TOKEN + '-hook'));
+      if (op.audience === 'worker') return forbidden();
       if (op.audience === 'owner') {
         const auth = await authorize(request, env, op.id);
         if (auth) return reply(auth.data, 200, auth.cookie);
@@ -131,8 +135,21 @@ export default {
         case 'ownerMail':
           return reply({ items: adapters.messages, nextCursor: null });
         case 'startCheckout':
-          if (env.STORAGE_FULL)
+        case 'checkoutState':
+        case 'verifyPayment': {
+          if (op.id === 'startCheckout' && env.STORAGE_FULL)
             return reply({ code: 'STORAGE_LIMIT', message: 'Payments paused.' }, 503);
+          if (
+            request.method === 'POST' &&
+            request.headers.get('origin') !== env.OWNER_ORIGIN.replace(/4$/, '3')
+          )
+            return forbidden();
+          if (op.id === 'startCheckout') {
+            const result = await start(env.DB, request);
+            return reply(result.data, result.status, result.cookie);
+          }
+          return reply(await payment(env.DB, request, simulate ? 'simulate' : op.id, env.TOKEN));
+        }
       }
       return reply({ code: 'NOT_FOUND', message: 'Unavailable.' }, 404);
     } catch (error) {

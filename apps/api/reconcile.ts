@@ -12,7 +12,7 @@ export type ProviderLookup = (paymentId: string) => Promise<{
   capturedAt: string;
 }>;
 
-// No public route calls this until Razorpay signature verification is available.
+// Call only after provider authentication.
 export async function reconcileCapture(
   db: D1Database,
   intentId: string,
@@ -49,7 +49,26 @@ export async function reconcileCapture(
       `SELECT id FROM payments WHERE ${matched} AND state='captured' AND provider_payment=? AND captured_at=?`
     )
     .bind(...values, paymentId, evidence.capturedAt);
-  const [write, verified] = await db.batch([update, existing]);
+  const notices =
+    evidence.purpose === 'product'
+      ? ['owner', 'buyer'].map((role) =>
+          db
+            .prepare(
+              `INSERT OR IGNORE INTO mail(id,order_id,event_key,template,recipient_role,state,next_at)
+ SELECT ?,order_id,order_id||?, ?,?,'queued',? FROM payments WHERE id=? AND provider_payment=? AND state='captured'`
+            )
+            .bind(
+              crypto.randomUUID(),
+              '/paid.' + role,
+              'paid.' + role,
+              role,
+              new Date().toISOString(),
+              intentId,
+              paymentId
+            )
+        )
+      : [];
+  const [write, verified] = await db.batch([update, existing, ...notices]);
   if (!verified.results.length) throw Error('Capture does not match intent');
   return write.meta.changes ? 'captured' : 'replay';
 }
