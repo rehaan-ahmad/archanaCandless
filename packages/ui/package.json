@@ -1,0 +1,10 @@
+{
+  "name": "@candles/ui",
+  "private": true,
+  "type": "module",
+  "exports": "./index.tsx",
+  "dependencies": {
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  }
+}

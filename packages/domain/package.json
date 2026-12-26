@@ -1,0 +1,9 @@
+{
+  "name": "@candles/domain",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "dependencies": {
+    "zod": "4.4.3"
+  }
+}

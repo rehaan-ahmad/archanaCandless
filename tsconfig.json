@@ -1,22 +1,14 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
+    "target": "ES2023",
     "module": "ESNext",
-    "moduleResolution": "Node",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
     "strict": true,
-    "esModuleInterop": true,
     "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
-    "allowJs": false,
-    "isolatedModules": true,
-    "jsx": "preserve",
-    "noEmit": true,
     "resolveJsonModule": true,
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["src/*"]
-    }
+    "types": ["node", "vite/client"],
+    "noEmit": true
   },
-  "include": ["src", "astro.config.mjs"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["apps", "packages", "scripts", "tests", "*.ts"]
 }

@@ -2,21 +2,54 @@
 
 **Edition 1.0 · 24 December 2026 · India · INR**
 
-Use this folder to build the customer store and the owner dashboard. It contains specifications, reference files and checks. The application is not installed.
+## Run the local preview
 
-## Start here
+Use Node.js 22.23.4 and npm 10.9.9. Use Python 3.10 or later for the kit check.
+Keep this repository private. Use synthetic data only.
 
-1. Extract the ZIP file.
-2. Open the folder that contains `AGENTS.md` in Codex or Google Antigravity.
-3. Keep the folder private. The reference images contain other brands.
-4. Read [Scope and decisions](docs/01-requirements.md).
-5. Run `python3 checks/verify.py` from this folder. Use Python 3.10 or later.
-6. Paste the first prompt from the [Codex guide](prompts/codex.md) or the [Antigravity guide](prompts/antigravity.md).
-7. Use one tool for changes at a time. Give the other tool the review prompt.
-8. Record the result in [HANDOFF.md](HANDOFF.md).
+1. Run `python3 checks/verify.py`.
+2. Run `npm ci`.
+3. Run `npm run dev`.
+4. Open the store at `http://localhost:5173`.
+5. Open the owner dashboard at `http://localhost:5174`.
+6. Stop the preview with Ctrl+C before running browser or database commands.
 
-The initial check tests the supplied files. It cannot test an application that does not exist yet.
-Use test data until the owner completes the [release record](docs/12-release.md).
+The preview builds the sites at startup. Restart it after edits.
+The proxies call one local Worker on loopback port 8787.
+Direct requests lack the private binding token. The dashboard sets a temporary test cookie.
+Anyone on the same computer can open the local preview. Do not share or tunnel the ports.
+The Worker uses Miniflare D1 and blocks outgoing service calls.
+The preview uses [local defaults](contracts/config.example.env). Leave credentials empty.
+Set `SIMULATE_STORAGE_FULL=true` for the storage alert. All live operations are off.
+
+## Root commands
+
+| Command | Result |
+|---|---|
+| `npm ci` | Install the locked workspace dependencies. |
+| `npm run dev` | Apply migrations, seed the local database and start both sites and the Worker. |
+| `npm run db:local` | Apply pending numbered migrations in a local D1 batch per file. |
+| `npm run seed:local` | Apply migrations and add the synthetic Rose jar from the examples. |
+| `npm run contracts` | Generate TypeScript definitions from the supplied OpenAPI file. |
+| `npm run lint` | Check generated definitions, formatting and ESLint rules. |
+| `npm run typecheck` | Check all TypeScript workspaces, tests and scripts. |
+| `npm test` | Run unit tests and temporary D1 integration tests. |
+| `npm run test:e2e` | Start the preview with the storage limit active and run Playwright. |
+| `npm run build` | Build each site in its own dist directory, inspect static output and compile the Worker separately. |
+| `npm run check` | Run lint, type checks, local tests and the build. |
+
+Install Chromium with `npx playwright install chromium` before the browser test.
+Alternatively, set `CHROMIUM_PATH` to a local executable.
+Screenshots go to the ignored `test-results/` directory.
+
+### Local migration recovery
+
+Stop the preview before copying or moving data.
+Save a private copy of `.local/d1` before a migration if the directory exists.
+To roll back, move the changed directory aside.
+Restore the copy with the matching code version.
+For a fresh P0 database, run `npm run seed:local` with no existing D1 directory.
+Keep the release checks in the [release record](docs/12-release.md).
 
 ## Document map
 

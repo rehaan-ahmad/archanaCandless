@@ -1,0 +1,46 @@
+body {
+  margin: 0;
+}
+main {
+  max-width: 34rem;
+  margin: clamp(2rem, 10vh, 6rem) auto;
+  padding: 0 var(--gutter);
+  text-align: center;
+}
+img {
+  border-radius: 50%;
+  background: var(--ivory);
+}
+.brand,
+h1 {
+  color: var(--heading);
+  font: normal clamp(1.8rem, 6vw, 2.5rem)/1.2 var(--heading-font);
+  margin: 0.5rem 0 2rem;
+}
+section {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: clamp(1rem, 5vw, 2.5rem);
+  text-align: left;
+}
+small {
+  color: var(--action);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  border-top: 1px solid var(--rule);
+  padding-top: 1rem;
+}
+[role='alert'] {
+  color: var(--error);
+}
+p:last-child {
+  margin-bottom: 0;
+}

@@ -1,26 +1,42 @@
 {
-  "name": "archana-candles",
-  "version": "0.1.0",
+  "name": "candles",
   "private": true,
   "type": "module",
-  "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview",
-    "lint": "eslint . --ext .js,.ts,.tsx,.jsx,.astro",
-    "format": "prettier --write ."
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": "22.23.4",
+    "npm": "10.9.9"
   },
-  "dependencies": {
-    "@astrojs/cloudflare": "^3.1.0",
-    "@astrojs/tailwind": "^6.0.2",
-    "astro": "^7.4.1",
-    "tailwindcss": "^3.4.0"
+  "packageManager": "npm@10.9.9",
+  "scripts": {
+    "dev": "tsx scripts/local.ts dev",
+    "db:local": "tsx scripts/local.ts migrate",
+    "seed:local": "tsx scripts/local.ts seed",
+    "lint": "npm run contracts -- --check && prettier --check apps packages scripts tests *.ts *.js package.json tsconfig.json .github && eslint apps packages scripts tests *.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "build": "tsx scripts/build.ts",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "contracts": "openapi-typescript contracts/openapi.json -o packages/contracts/api.d.ts"
   },
   "devDependencies": {
-    "eslint": "^8.57.0",
-    "eslint-plugin-astro": "^1.6.0",
-    "prettier": "^3.2.5",
-    "prettier-plugin-astro": "^0.12.0",
-    "typescript": "^5.4.0"
+    "@cloudflare/workers-types": "^4.20260702.1",
+    "@playwright/test": "1.62.1",
+    "@types/node": "22.20.1",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "esbuild": "0.28.2",
+    "eslint": "9.39.5",
+    "miniflare": "^4.20260730.0",
+    "openapi-typescript": "^7.13.0",
+    "prettier": "3.9.5",
+    "tsx": "4.23.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.64.0",
+    "vite": "7.3.7"
   }
 }
