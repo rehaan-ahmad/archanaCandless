@@ -18,13 +18,28 @@ export function photoUrl(id: string, privateView = false) {
 }
 export const amount = (paise: number) =>
   (paise / 100).toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
-export function ProductView({ item, preview = false }: { item: Draft; preview?: boolean }) {
+export function ProductView({
+  item,
+  preview = false,
+  children,
+  label,
+}: {
+  item: Draft;
+  preview?: boolean;
+  children?: React.ReactNode;
+  label?: string;
+}) {
   const [index, setIndex] = useState(0);
   const current = item.photos[index] ?? item.photos[0];
   return (
     <div className="product-view">
       <div>
-        {current && <img src={photoUrl(current.publicId, preview)} alt={current.alt} />}
+        <div className="jar">
+          {current && <img src={photoUrl(current.publicId, preview)} alt={current.alt} />}
+          {index === 0 && label && item.attributes.labelArea && (
+            <span className={item.attributes.labelArea}>{label}</span>
+          )}
+        </div>
         {item.photos.length > 1 && (
           <div className="thumbnails">
             {item.photos.map((p, i) => (
@@ -42,23 +57,30 @@ export function ProductView({ item, preview = false }: { item: Draft; preview?: 
         )}
       </div>
       <section>
-        <small>{Object.values(item.attributes).filter(Boolean).join(' · ')}</small>
+        <small>
+          {Object.entries(item.attributes)
+            .filter(([k]) => k !== 'labelArea')
+            .map(([, v]) => v)
+            .filter(Boolean)
+            .join(' · ')}
+        </small>
         {preview ? <h2>{item.name}</h2> : <h1>{item.name}</h1>}
         <strong>Base price {amount(item.basePaise)}</strong>
         <p>{item.description}</p>
-        {item.groups.map((g) => (
-          <div className="option-summary" key={g.id}>
-            <strong>{g.label}</strong> {g.required ? '· Required' : ''}
-            <div>
-              {g.kind === 'text'
-                ? g.maxChars + ' characters · +' + amount(g.textPaise)
-                : g.choices
-                    .filter((c) => !c.disabled)
-                    .map((c) => c.label + (c.extraPaise ? ' +' + amount(c.extraPaise) : ''))
-                    .join(' · ')}
+        {children ??
+          item.groups.map((g) => (
+            <div className="option-summary" key={g.id}>
+              <strong>{g.label}</strong> {g.required ? '· Required' : ''}
+              <div>
+                {g.kind === 'text'
+                  ? g.maxChars + ' characters · +' + amount(g.textPaise)
+                  : g.choices
+                      .filter((c) => !c.disabled)
+                      .map((c) => c.label + (c.extraPaise ? ' +' + amount(c.extraPaise) : ''))
+                      .join(' · ')}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
       </section>
     </div>
   );

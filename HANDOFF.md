@@ -1,5 +1,14 @@
 # Work record
 
+## P3 · Customisation · 24 December 2026
+
+Branch `p3-customisation` starts at `6b939fd`. Added product choices, an optional owner-selected label area, editable bag lines, server pricing and address review. The open attributes object holds the preview setting. No contract change.
+- Kit check and `npm run check` passed. 11 test groups passed. T04 matched all supplied pricing examples. T23 rejected reused and expired grants and enforced order scope. Public link requests follow in P5.
+- Chromium passed 14 tests in 44.2 seconds. Zero skips. T05 kept two gifts distinct and removed private text on reload. T06 blocked an invalid PIN and stale prices. T30 retained address fields during navigation. Disconnect, pause and recovery checks follow in P4 and P7.
+- Inspected Personalise, Bag, Checkout and Editor screenshots in `test-results/` at 390 and 1440 px in both themes. No horizontal overflow at 320 px. Fixed an ambiguous browser test locator and an input focus type error.
+- No external tests or live calls. P4 adds the local Razorpay flow. Keep the 14-day deadline and manual receipt rule.
+
+
 ## P2 · Catalogue · 24 December 2026 · Codex
 
 Branch `p2-catalogue` starts at the reviewed commit `c201ca7`. Scope covers R03–R05 and R12.

@@ -295,6 +295,24 @@ function Editor({
               </label>
             ))}
             <label>
+              Label preview area
+              <select
+                value={item.attributes.labelArea ?? ''}
+                onChange={(e) =>
+                  update({
+                    attributes: {
+                      ...item.attributes,
+                      labelArea: (e.target.value as 'centre' | 'lower') || undefined,
+                    },
+                  })
+                }
+              >
+                <option value="">No preview</option>
+                <option value="centre">Centre</option>
+                <option value="lower">Lower</option>
+              </select>
+            </label>
+            <label>
               Featured rank
               <input
                 type="number"

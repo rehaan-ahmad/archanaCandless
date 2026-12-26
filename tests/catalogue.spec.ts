@@ -1,29 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { signIn } from './signin';
 const store = 'http://localhost:15173';
 const owner = 'http://localhost:15174';
 const detail = store + '/p/amber-sample';
-async function screens(page: Page, name: string) {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme });
-    for (const width of [320, 390, 1440]) {
-      await page.setViewportSize({ width, height: 860 });
-      await page.evaluate(async () => {
-        await document.fonts.ready;
-        await Promise.all(
-          [...document.querySelectorAll('main img')].map((img) =>
-            (img as HTMLImageElement).decode()
-          )
-        );
-      });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth), name).toBe(width);
-      await page.screenshot({
-        path: 'test-results/' + name + '-' + colorScheme + '-' + width + '.png',
-        fullPage: true,
-      });
-    }
-  }
-}
+import { screens } from './screens';
 test('T03 search, sort, price, Back and clear', async ({ page }) => {
   await page.goto(store + '/shop');
   await page.getByRole('button', { name: 'Search' }).click();

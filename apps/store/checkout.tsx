@@ -1,97 +1,91 @@
-import { sampleLine, type QuoteProps } from './data';
-import rose from './images/jar-0.webp';
-import { amount as money } from '@candles/ui';
-const shippingNotice = (
-  <p>
-    Shipping costs extra. We will weigh the packed parcel and email the courier charge before
-    dispatch.
-  </p>
-);
-export function Summary({ quote, showNotice = true }: QuoteProps & { showNotice?: boolean }) {
-  if (!quote)
-    return <p role="alert">The sample order changed. Review the collection before continuing.</p>;
-  const amount = money(quote.productPaise);
-  const line = quote.lines[0];
-  return (
-    <>
-      <div className="line">
-        <div className="thumb">
-          <img src={rose} alt="Amber jar with roses" width="76" height="76" />
-          <b>{line.quantity}</b>
-        </div>
-        <div>
-          <strong>{line.name}</strong>
-          <br />
-          <small>Rose · Label “{sampleLine.options.label}”</small>
-        </div>
-        <span>{amount}</span>
-      </div>
-      <div className="row">
-        <strong>Product amount due today</strong>
-        <strong>{amount}</strong>
-      </div>
-
-      {showNotice && shippingNotice}
-    </>
-  );
-}
+import { useState } from 'react';
+import { buyerSchema, type Buyer } from '@candles/domain';
+import { amount } from '@candles/ui';
+import { Summary, type Bag } from './bag';
 const fields = [
-  ['Name', 'name', 'Test Buyer'],
-  ['Email', 'email', 'buyer@example.invalid'],
-  ['Phone', 'tel', '+919000000000'],
-  ['Address line 1', 'address-line1', 'Test address'],
-  ['Address line 2 (optional)', 'address-line2', ''],
-  ['City', 'address-level2', 'Test city'],
-  ['State or union territory', 'address-level1', 'Delhi'],
-  ['PIN code', 'postal-code', '110001'],
-  ['Country', 'country-name', 'India'],
-  ['Instructions (optional)', 'off', ''],
+  ['Name', 'name', 'name'],
+  ['Email', 'email', 'email'],
+  ['Phone', 'phone', 'tel'],
+  ['Address line 1', 'address1', 'address-line1'],
+  ['Address line 2 (optional)', 'address2', 'address-line2'],
+  ['City', 'city', 'address-level2'],
+  ['State or union territory', 'state', 'address-level1'],
+  ['PIN code', 'pin', 'postal-code'],
+  ['Instructions (optional)', 'instructions', 'off'],
 ];
-export function Checkout({ quote }: QuoteProps) {
-  if (!quote)
-    return (
-      <div className="wrap checkout">
-        <h1>Checkout</h1>
-        <Summary quote={quote} />
-        <a href="/shop">Review collection</a>
-      </div>
-    );
-  const amount = money(quote.productPaise);
+export function Checkout({ bag }: { bag: Bag }) {
+  const [review, set] = useState<Buyer>();
+  const [error, fail] = useState('');
+  const total = bag.quote && amount(bag.quote.productPaise);
   return (
     <div className="wrap checkout">
       <h1>Checkout</h1>
-      <p>
-        Bag → <strong>Details</strong> → Review → Payment
-      </p>
-      <p>Sample order · Payments are off.</p>
+      <p>Bag → Details → Review → Payment</p>
+      <a href="/bag">Return to bag</a>
       <div className="columns">
         <aside>
           <details>
-            <summary>Order summary · {amount}</summary>
-            <Summary quote={quote} showNotice={false} />
+            <summary>Order summary · {total}</summary>
+            <Summary bag={bag} />
           </details>
           <div className="wide">
             <h2>Order summary</h2>
-            <Summary quote={quote} showNotice={false} />
+            <Summary bag={bag} />
           </div>
-          {shippingNotice}
         </aside>
-        <form onSubmit={(e) => e.preventDefault()}>
-          <h2>Contact</h2>
-          {fields.map(([label, auto, value], i) => (
-            <div key={label}>
-              {i === 3 && <h2>Delivery</h2>}
-              <label>
-                {label}
-                <input readOnly autoComplete={auto} value={value} />
-              </label>
-            </div>
-          ))}
-          <p aria-live="polite">Product amount due today · {amount}</p>
-          <button className="action" disabled>
-            Pay {amount}
-          </button>
-        </form>
+        {review ? (
+          <section>
+            <h2>Review</h2>
+            <p>{Object.values(review).join(' · ')}</p>
+            <button onClick={() => set(undefined)}>Edit details</button>
+            <button className="action" disabled>
+              Pay {total}
+            </button>
+          </section>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const parsed = buyerSchema.safeParse(
+                Object.fromEntries(Object.entries(bag.address).filter(([, v]) => v.trim()))
+              );
+              if (!parsed.success) {
+                const name = String(parsed.error.issues[0].path[0]);
+                fail('Check ' + fields.find((f) => f[1] === name)?.[0] + '.');
+                (e.currentTarget.elements.namedItem(name) as HTMLInputElement)?.focus();
+                return;
+              }
+              set(parsed.data);
+            }}
+          >
+            <h2>Contact</h2>
+            {fields.map(([label, name, auto], i) => (
+              <div key={name}>
+                {i === 3 && <h2>Delivery · India</h2>}
+                <label>
+                  {label}
+                  <input
+                    autoComplete={auto}
+                    name={name}
+                    inputMode={name === 'pin' ? 'numeric' : undefined}
+                    required={!label.includes('optional')}
+                    value={bag.address[name] ?? ''}
+                    onChange={(e) => bag.setAddress({ ...bag.address, [name]: e.target.value })}
+                  />
+                </label>
+              </div>
+            ))}
+            <a href="/policies/terms">Read the test terms</a>
+            <label className="agree">
+              <input type="checkbox" required />I accept the test terms and separate shipping
+              charge.
+            </label>
+            {error && <p role="alert">{error}</p>}
+            <button disabled={!total} className="action">
+              Review {total}
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

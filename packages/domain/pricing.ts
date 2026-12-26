@@ -82,6 +82,7 @@ export function priceLine(
     if (g.kind === 'text') {
       if (
         typeof value !== 'string' ||
+        (g.required && !value.trim()) ||
         /\p{Cc}/u.test(value) ||
         Array.from(new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(value)).length >
           g.maxChars
@@ -134,6 +135,7 @@ export const draft = z.strictObject({
       size: z.string().trim().max(100).optional(),
       wax: z.string().trim().max(100).optional(),
       netWeight: z.string().trim().max(100).optional(),
+      labelArea: z.enum(['centre', 'lower']).optional(),
       burnTime: z.string().trim().max(100).optional(),
     })
     .default({}),

@@ -2,7 +2,6 @@ import { createRoot } from 'react-dom/client';
 import {
   Shell,
   amount as money,
-  ProductView,
   photoUrl,
   Popup,
   ArrowRight,
@@ -11,9 +10,10 @@ import {
   Tag,
   SlidersHorizontal,
 } from '@candles/ui';
-import { Checkout, Summary } from './checkout';
+import { BagPage, useBag, useNavigation, Configure, type Bag, notice } from './bag';
+import { Checkout } from './checkout';
 import { useEffect, useState } from 'react';
-import { useStore, type Candle, sampleLine } from './data';
+import { useStore, type Candle } from './data';
 import hero from './images/hero.webp';
 import portrait from './images/portrait.webp';
 import gift from './images/gift.webp';
@@ -43,7 +43,7 @@ function Products({ items }: Collection) {
     </div>
   );
 }
-function Product({ candle }: { candle?: Candle }) {
+function Product({ candle, bag }: { candle?: Candle; bag: Bag }) {
   const [item, setItem] = useState<Draft | null>();
   useEffect(() => {
     if (!candle) return;
@@ -71,7 +71,7 @@ function Product({ candle }: { candle?: Candle }) {
       ) : item === null ? (
         <button onClick={() => location.reload()}>Try again</button>
       ) : item ? (
-        <ProductView item={item} />
+        <Configure item={item} candle={candle} bag={bag} />
       ) : (
         <p role="status">Loading…</p>
       )}
@@ -134,7 +134,7 @@ function Home({ items }: Collection) {
         <div>
           <h2>A note on the jar</h2>
           <p>See how a name or a short message looks in a sample order.</p>
-          <a href="/checkout">
+          <a href="/p/rose-jar">
             View a personalised gift <ArrowRight />
           </a>
         </div>
@@ -289,55 +289,48 @@ function Shop({ items: candles }: Collection) {
   );
 }
 function Store() {
+  const url = useNavigation();
+  const path = url.pathname;
   const data = useStore();
-  useEffect(() => {
-    const canonical = document.createElement('link');
-    canonical.rel = 'canonical';
-    canonical.href = location.origin + location.pathname;
-    document.head.append(canonical);
-    return () => canonical.remove();
-  }, []);
-  const path = location.pathname;
-  const detail = path.startsWith('/p/');
+  const bag = useBag(data?.items);
   const candle = data?.items.find((c) => c.slug === path.slice(3));
-  const title = detail
-    ? (candle?.name ?? 'Candle')
-    : path === '/shop'
-      ? 'Collection'
-      : path === '/checkout'
-        ? 'Checkout'
-        : 'Home';
-  const unavailable =
-    data === null ? (
-      <p role="alert">
-        Could not verify prices. <button onClick={() => location.reload()}>Try again</button>
-      </p>
-    ) : (
-      <p role="status">Loading…</p>
-    );
-  const bag = data ? (
-    <>
-      <h2>Sample bag</h2>
-      <Summary quote={data.quote} />
-      {data.quote ? (
-        <a className="action" href="/checkout">
-          Continue to checkout
-        </a>
-      ) : (
-        <a href="/shop">Review collection</a>
-      )}
-    </>
-  ) : (
-    unavailable
-  );
+  const title =
+    (
+      {
+        '/shop': 'Collection',
+        '/checkout': 'Checkout',
+        '/bag': 'Bag',
+        '/policies/terms': 'Test terms',
+        '/': 'Home',
+      } as Record<string, string>
+    )[path] ??
+    candle?.name ??
+    'Candle';
   return (
-    <Shell title={title} bag={bag} count={data?.quote ? sampleLine.quantity : 0}>
-      {!data ? (
-        unavailable
-      ) : detail ? (
-        <Product key={candle?.revision} candle={candle} />
+    <Shell
+      title={title}
+      bag={<BagPage bag={bag} compact />}
+      count={bag.lines.reduce((n, l) => n + l.quantity, 0)}
+    >
+      {path === '/policies/terms' ? (
+        <section className="wrap checkout">
+          <h1>Test terms</h1>
+          <p>Local simulation only. Use synthetic details. No money will move.</p>
+          {notice}
+          <a href="/checkout">Return to checkout</a>
+        </section>
       ) : path === '/checkout' ? (
-        <Checkout quote={data.quote} />
+        <Checkout bag={bag} />
+      ) : path === '/bag' ? (
+        <BagPage bag={bag} />
+      ) : data === null ? (
+        <p role="alert">
+          Could not load products. <button onClick={() => location.reload()}>Try again</button>
+        </p>
+      ) : !data ? (
+        <p role="status">Loading…</p>
+      ) : path.startsWith('/p/') ? (
+        <Product key={path + url.search + candle?.revision} bag={bag} candle={candle} />
       ) : path === '/shop' ? (
         <Shop items={data.items} />
       ) : (

@@ -25,3 +25,36 @@ export const publicProduct = z.strictObject({
   alt: z.string(),
 });
 export { filterProducts } from './filter';
+export function countText(text: string) {
+  return Array.from(new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(text)).length;
+}
+const field = z
+  .string()
+  .trim()
+  .min(1)
+  .max(250)
+  .regex(/^[^\p{Cc}]+$/u);
+export const buyerSchema = z.strictObject({
+  name: field.refine((v) => countText(v) <= 100),
+  email: z.string().trim().max(254).pipe(z.email()),
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => v.replaceAll(' ', ''))
+    .pipe(z.string().regex(/^(?:\+91)?[6-9]\d{9}$/))
+    .transform((v) => '+91' + v.slice(-10)),
+  address1: field,
+  address2: field.optional(),
+  city: field,
+  state: field,
+  pin: z.string().regex(/^[1-9]\d{5}$/),
+  instructions: z
+    .string()
+    .min(1)
+    .max(4000)
+    .regex(/^[^\p{Cc}]+$/u)
+    .refine((v) => countText(v) <= 250)
+    .optional(),
+});
+export type Buyer = z.infer<typeof buyerSchema>;
+export const policyVersion = 'local-1';

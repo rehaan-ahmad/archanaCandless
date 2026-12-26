@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { grant, exchange, subject } from '../apps/api/access';
+import { runtime, migrate } from '../scripts/runtime';
+test('T23 single-use tracking, expiry and order scope', async (t) => {
+  const { mf } = await runtime();
+  t.after(() => mf.dispose());
+  const db = await mf.getD1Database('DB');
+  await migrate(db);
+  const token = await grant(db, 'tracking', 'first');
+  const cookie = (await exchange(db, token)).split(';')[0];
+  await assert.rejects(exchange(db, token));
+  const req = new Request('http://localhost/api/v1/status?order=second', { headers: { cookie } });
+  assert.equal((await subject(db, 'status', req)).id, 'first');
+  await assert.rejects(subject(db, 'checkout', req));
+  const expired = await grant(db, 'tracking', 'second');
+  await db.exec("UPDATE grants SET expires_at='2000-01-01T00:00:00Z'");
+  await assert.rejects(exchange(db, expired));
+  await assert.rejects(subject(db, 'status', req));
+});

@@ -17,8 +17,8 @@ Keep this repository private. Use synthetic data only.
 8. Stop the preview with Ctrl+C before running database commands.
 
 The store has local previews at `/`, `/shop`, `/p/rose-jar` and `/checkout`.
-The Worker reads published revisions from local D1. It prices the sample bag from the published revision.
-Checkout is read-only. Hidden products and stale revisions block the sample quote.
+The Worker reads published revisions from local D1. It checks the selected options and prices each bag line.
+Use the product page to add a gift. Review the bag and enter synthetic details at checkout. Reloading clears private text. Hidden products and stale revisions block checkout.
 Use the theme selector on each site to choose System, Light or Dark.
 Playwright uses separate ports 15173 and 15174 with a temporary database.
 

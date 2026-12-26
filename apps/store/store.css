@@ -272,3 +272,68 @@ dialog .facets select {
   width: 100%;
   max-width: 100%;
 }
+.jar {
+  position: relative;
+}
+.jar span {
+  position: absolute;
+  left: 23%;
+  width: 54%;
+  top: 45%;
+  text-align: center;
+  color: #34131a;
+  background: #fff7eb;
+  padding: 4px;
+  white-space: pre-wrap;
+}
+.jar span.lower {
+  top: 65%;
+}
+.configure fieldset {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  padding: 12px 0;
+  min-width: 0;
+  margin: 16px 0;
+}
+.configure legend {
+  padding-right: 12px;
+  color: var(--heading);
+  font-weight: 600;
+}
+.configure label,
+.agree,
+.tools-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 44px;
+}
+.configure input:not([type='text']),
+.agree input {
+  width: 20px;
+  margin: 0;
+  accent-color: var(--action);
+}
+.configure input[type='number'] {
+  width: 90px;
+}
+.configure .action {
+  width: 100%;
+  margin-bottom: env(safe-area-inset-bottom);
+}
+.bag-page {
+  margin-top: var(--space);
+  max-width: 740px;
+}
+.exact {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.line > div {
+  min-width: 0;
+}
+.tools-line {
+  color: var(--action);
+}

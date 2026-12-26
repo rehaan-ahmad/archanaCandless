@@ -186,7 +186,7 @@ try {
           url.pathname === '/' ||
           (site === 'owner' && ['/products', '/categories'].includes(url.pathname)) ||
           (site === 'store' &&
-            (['/shop', '/checkout'].includes(url.pathname) ||
+            (['/shop', '/bag', '/status', '/policies/terms', '/checkout'].includes(url.pathname) ||
               /^\/p\/[a-z0-9-]+$/.test(url.pathname)))
             ? '/index.html'
             : url.pathname;

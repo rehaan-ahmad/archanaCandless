@@ -12,7 +12,10 @@ for (const [title, url] of Object.entries(pages)) {
   test('T01 T29 ' + title, async ({ page }) => {
     test.setTimeout(90000);
     if (url === owner) await signIn(page);
-    else await page.goto(url);
+    else {
+      if (title === 'Checkout') await seedBag(page);
+      await page.goto(url);
+    }
     await expect(page.locator('main h1')).toBeVisible();
     await expect(page).toHaveTitle(title + ' · अर्चना Candles');
     const logo = page.locator('header .logo img');
@@ -120,6 +123,7 @@ test('T28 keyboard, focus, reduced motion, accessible names and magnification', 
   await expect(filter).toBeFocused();
   await page.goBack();
   await expect(page.getByRole('status')).toHaveText('4 results');
+  await seedBag(page);
   await page.goto(store + '/shop?q=missing');
   await expect(page.getByRole('alert')).toBeVisible();
   await page.getByRole('button', { name: 'Bag' }).press('Enter');
@@ -129,7 +133,7 @@ test('T28 keyboard, focus, reduced motion, accessible names and magnification', 
     page.getByText('Shipping costs extra.', { exact: false }).filter({ visible: true })
   ).toBeVisible();
   expect(await page.locator('main').ariaSnapshot()).toContain('textbox "PIN code"');
-  await expect(page.getByRole('button', { name: 'Pay ₹1,096.00' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Review ₹998.00' })).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 900 });
   for (const url of Object.values(pages)) {
     if (url === owner) await signIn(page);
@@ -203,7 +207,18 @@ test('T06 stale quote removes the amount and checkout action', async ({ page }) 
   await page.route('**/api/v1/price', (route) =>
     route.fulfill({ status: 409, json: { code: 'PRICE_CHANGED' } })
   );
+  await seedBag(page);
   await page.goto(store + '/checkout');
-  await expect(page.getByRole('alert')).toContainText('sample order changed');
+  await expect(page.getByRole('alert')).toContainText('order changed');
   await expect(page.getByText(/₹/)).toHaveCount(0);
 });
+async function seedBag(page: import('@playwright/test').Page) {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'bag',
+      JSON.stringify([
+        { productId: 'p01', revision: 3, quantity: 2, options: { scent: 'rose' }, text: [] },
+      ])
+    )
+  );
+}
