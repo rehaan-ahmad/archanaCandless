@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+while read -r source oid target old
+do
+  case "$oid" in
+    *[!0]*) python3 checks/scan_secrets.py --history "$oid" ;;
+  esac
+done

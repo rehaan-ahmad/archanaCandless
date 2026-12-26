@@ -47,12 +47,14 @@ def findings(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--history", action="store_true", help="Scan all snapshots reachable from HEAD.")
+    group.add_argument("--history", nargs="?", const="HEAD", help="Scan snapshots from HEAD or a full commit ID.")
     group.add_argument("--all-refs", action="store_true", help="Include old and remote-tracking branches.")
     group.add_argument("--staged", action="store_true", help="Scan only the Git index.")
     options = parser.parse_args()
+    if options.history is not None and not re.fullmatch(r"HEAD|[0-9a-f]{40}|[0-9a-f]{64}", options.history):
+        parser.error("Expected a full Git object ID.")
     if options.history or options.all_refs:
-        commits = git("rev-list", "--reverse", "--all" if options.all_refs else "HEAD").decode().splitlines()
+        commits = git("rev-list", "--reverse", "--all" if options.all_refs else options.history).decode().splitlines()
     else:
         commits = [None]
     seen = set()
