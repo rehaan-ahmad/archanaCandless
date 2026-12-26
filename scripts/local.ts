@@ -7,14 +7,18 @@ import { buildSites } from './sites';
 const [command, ...args] = process.argv.slice(2);
 if (!['dev', 'seed', 'migrate'].includes(command) || args.length)
   throw Error('Only local commands without arguments are supported');
-const origins = localConfig();
-const { mf, token, session } = await runtime(true, process.env.SIMULATE_STORAGE_FULL === 'true');
+const e2e = command === 'dev' && process.env.E2E === 'true';
+const origins = e2e
+  ? { store: 'http://localhost:15173', owner: 'http://localhost:15174' }
+  : localConfig();
+const output = e2e ? 'dist-e2e' : 'dist';
+const { mf, token, session } = await runtime(!e2e, process.env.SIMULATE_STORAGE_FULL === 'true');
 try {
   const db = await mf.getD1Database('DB');
   await migrate(db);
   if (command !== 'migrate') await seed(db);
   if (command === 'dev') {
-    await buildSites();
+    await buildSites(output);
     for (const site of ['store', 'owner'] as Audience[]) {
       const origin = new URL(origins[site]);
       createServer(async (req, res) => {
@@ -88,19 +92,27 @@ try {
             'Set-Cookie',
             'owner_session=' + session + '; Path=/api/v1/owner/; HttpOnly; SameSite=Strict'
           );
-        const file = url.pathname === '/' ? '/index.html' : url.pathname;
-        if (!/^\/(index\.html|assets\/[\w.-]+\.(js|css|png))$/.test(file)) return deny();
+        const file =
+          url.pathname === '/' ||
+          (site === 'store' && ['/shop', '/checkout'].includes(url.pathname))
+            ? '/index.html'
+            : url.pathname;
+        if (!/^\/(index\.html|assets\/[\w.-]+\.(js|css|png|woff2|webp))$/.test(file)) return deny();
         try {
-          const data = readFileSync('apps/' + site + '/dist' + file);
+          const data = readFileSync('apps/' + site + '/' + output + file);
           res.setHeader(
             'Content-Type',
             file.endsWith('.js')
               ? 'text/javascript'
               : file.endsWith('.css')
                 ? 'text/css'
-                : file.endsWith('.png')
-                  ? 'image/png'
-                  : 'text/html; charset=utf-8'
+                : file.endsWith('.woff2')
+                  ? 'font/woff2'
+                  : file.endsWith('.webp')
+                    ? 'image/webp'
+                    : file.endsWith('.png')
+                      ? 'image/png'
+                      : 'text/html; charset=utf-8'
           );
           res.end(data);
         } catch {

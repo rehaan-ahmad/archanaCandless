@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex" />
+    <script>
+      try {
+        const mode = localStorage.getItem('theme');
+        if (mode === 'light' || mode === 'dark') document.documentElement.dataset.theme = mode;
+      } catch {
+        /* Use device settings when storage is blocked. */
+      }
+    </script>
     <title>Store · अर्चना Candles</title>
   </head>
   <body>

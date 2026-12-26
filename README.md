@@ -14,6 +14,11 @@ Keep this repository private. Use synthetic data only.
 5. Open the owner dashboard at `http://localhost:5174`.
 6. Stop the preview with Ctrl+C before running browser or database commands.
 
+The store has local previews at `/`, `/shop` and `/checkout`.
+The four candles and the bag are visual fixtures. Checkout is read-only.
+Use the theme selector on each site to choose System, Light or Dark.
+Playwright uses separate ports 15173 and 15174 with a temporary database.
+
 The preview builds the sites at startup. Restart it after edits.
 The proxies call one local Worker on loopback port 8787.
 Direct requests lack the private binding token. The dashboard sets a temporary test cookie.

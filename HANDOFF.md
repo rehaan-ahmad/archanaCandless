@@ -1,5 +1,37 @@
 # Work record
 
+## P1 · Visual system · 24 December 2026 · Codex
+
+Branch `p1-visual-system` starts at tested P0 commit `a734a99`. Scope covers R01, R02 and R15.
+
+### Change
+
+- Added the shared header, navigation, footer, typography and theme controls in packages/ui. Updated both apps.
+- Added local home, collection and read-only checkout previews. Use the [README](README.md) to start them.
+- The four jar styles are synthetic fixtures. The bag uses the first pricing example. The shipping notice uses document 07. No payment can start.
+- Used generated WebP images for layout review. Replace them with approved product, neutral collection and workshop photos before release. Keep unapproved policies, care and contact links out of the preview.
+- Added local Fontsource files through npm and retained the three font licences. Lucide supplies icons. Vite ignored two Lucide client directives in each browser build.
+- Updated the local server and static file checks for the routes, fonts and images. Browser tests use isolated ports 15173 and 15174 and temporary Miniflare D1.
+- No contract, migration or API changes. No new contract conflicts. Keep the 14-calendar-day deadline from verified product payment. Issue the receipt only after manual owner confirmation.
+
+### Results
+
+- `python3 checks/verify.py` passed. The kit includes 47 operations. Both original PNG hashes matched.
+- `npm run check` passed lint, generated types, TypeScript, 4 tests, both site builds, static scans and Worker compilation. No unit or integration failures or skips.
+- `CHROMIUM_PATH=/tmp/chromium npm run test:e2e` passed 8 tests in 32.8 seconds on Chromium 158.0.8127.0. No automated failures or skips in the final run.
+- T01 passed for both headers, logo names, alt text and all four page titles. SHA-256 matched both originals in both builds. Email and receipt checks remain open for P5.
+- T02 passed. Each origin remembers the override. System follows device changes. Images retain their colours.
+- T28 partially passed. Tested keyboard navigation, visible focus, Escape and focus return, mobile filters, no-match alerts, summary disclosure, accessible field names, reduced motion, font fallback and 200% CSS zoom. Used the accessibility tree. Did not run a spoken screen reader or native browser zoom. Dynamic total announcements await P3.
+- T29 passed. Inspected home, collection, checkout and dashboard at 320, 390, 768, 1024 and 1440 px in light and dark modes. The grids had 1, 2, 3, 4 and 4 columns. No clipping or horizontal overflow was observed. Local evidence is in `test-results/{Home,Collection,Checkout,Owner}-{light,dark}-{width}.png`.
+- Fixed initial WOFF rejection by using WOFF2. Fixed a nullable test value. The default preview port was occupied. Isolated the browser server. Five initial browser checks matched extra elements in closed dialogs. Narrowed the selectors and reran the suite.
+- Hosted CI, other browsers and live services were not tested. No external credentials, deployments, real mail or charges were used.
+
+### Next action
+
+Start P2 from the tested P1 commit. Read documents 03–06, 09–11 and the SQL and HTTP contracts.
+Replace the visual catalogue fixtures with published D1 revisions. Implement private owner authentication and local image handling. Run T03, T07, T08 and T22.
+No owner decision blocks local P2. Owner identity, approved photos and catalogue details remain external release dependencies.
+
 ## P0 · Local foundation · 24 December 2026 · Codex
 
 Branch `p0-foundation`. The original branch was `main` at `21ce643`.

@@ -24,3 +24,4 @@ test-results/
 playwright-report/
 coverage/
 .astro/
+dist-e2e/

@@ -12,7 +12,7 @@ function Dashboard() {
           <div className="row">
             <strong>Live payments</strong>Off
           </div>
-          <h2>Local mail</h2>
+          <h2 id="mail">Local mail</h2>
           {mail.status}
           {mail.data?.items.map((message, i) => (
             <p key={i}>{message}</p>
