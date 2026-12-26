@@ -33,6 +33,16 @@ The Worker uses Miniflare D1 and blocks outgoing service calls.
 The preview uses [local defaults](contracts/config.example.env). Leave credentials empty.
 Set `SIMULATE_STORAGE_FULL=true` for the storage alert. All live operations are off.
 
+### Keep secrets out of Git
+
+Use empty example values. Keep private configuration in ignored local files.
+Run `git config --local core.hooksPath .githooks` in a new clone to check the index before each commit.
+If you already use a hook, add `python3 checks/scan_secrets.py --staged` to it.
+Run `python3 checks/scan_secrets.py --history` to check all file versions on the current branch.
+The scanner prints locations and rule names. It checks common patterns only.
+CI also checks the history reachable from its checkout. Never merge an old branch containing flagged examples into a clean branch.
+If a credential was issued, revoke or rotate it at its provider and review its use. Removing the file alone leaves the value in history.
+
 ### Try the local catalogue
 
 1. Open **Categories** in the owner dashboard to add a category or change its position.
@@ -67,9 +77,10 @@ The four bundled sample images remain static fixtures.
 | `npm run lint` | Check generated definitions, formatting and ESLint rules. |
 | `npm run typecheck` | Check all TypeScript workspaces, tests and scripts. |
 | `npm test` | Run unit tests and temporary D1 integration tests. |
-| `npm run test:e2e` | Start the preview with the storage limit active and run Playwright. |
+| `npm run test:e2e` | Run Playwright with a temporary local database. |
 | `npm run build` | Build each site in its own dist directory, inspect static output and compile the Worker separately. |
-| `npm run check` | Run lint, type checks, local tests and the build. |
+| `npm run secrets` | Check the local index and changed files for common credential patterns. |
+| `npm run check` | Scan for credentials. Run lint, type checks, local tests and the build. |
 
 Install Chromium with `npx playwright install chromium` before the browser test.
 Alternatively, set `CHROMIUM_PATH` to a local executable.

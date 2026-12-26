@@ -20,7 +20,8 @@
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
     "build": "tsx scripts/build.ts",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "secrets": "python3 -B checks/test_secrets.py && python3 checks/scan_secrets.py",
+    "check": "npm run secrets && npm run lint && npm run typecheck && npm test && npm run build",
     "contracts": "openapi-typescript contracts/openapi.json -o packages/contracts/api.d.ts"
   },
   "devDependencies": {

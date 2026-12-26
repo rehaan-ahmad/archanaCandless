@@ -1,5 +1,14 @@
 # Work record
 
+## Security review · 26 December 2026
+
+The PostgreSQL and Stripe alerts refer to lines 410 and 412 of the vulnerable example in `references/AthenaGuard_Security_Guide.md`. The same example contains an AWS sample on line 411. Commit `4f77def` added the guide. Commit `c426558` removed it. The three values appeared in one blob across all local Git objects. The local scan found no current match. The guide describes examples. Provider validity is unknown. No credential was used.
+
+- Prepared `p7-release-clean` on the local copy of `origin/main` at `dd28604`. Created new signed commits for the build kit and each development step. All nine trees matched their original snapshots through P6. The original references remain intact. Earlier handoff hashes describe the original branches.
+- `python3 checks/scan_secrets.py --history` found zero matches in 222 file versions through P6. The all-ref scan still identified the three examples on the old branches. Two scanner tests passed after fixing a match across empty configuration lines. Enabled the staged-file hook locally. CI checks the branch history.
+- Do not merge the old history into this branch. Confirm the examples were never issued before classifying the alerts. Revoke any real credential and review its use. GitGuardian disposition and removal of the old remote branch remain separate actions.
+
+
 ## P6 · Fulfilment · 25 December 2026
 
 Branch `p6-fulfilment` starts at `917de5b`. Added private evidence, versioned quotes, direct courier verification, one fixed-amount link per active shipment, cancellation, dispatch, delivery, alerts, shipping messages and local refunds. Shipment writes use the parent order version. This preserves the supplied table and operation shapes. Only the local adapters transfer files and simulate the payment link.
