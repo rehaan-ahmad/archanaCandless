@@ -1,3 +1,4 @@
+import { Queue, Detail, Mail } from './orders';
 import { Catalogue } from './catalogue';
 import { createRoot } from 'react-dom/client';
 import { useState, useEffect, type FormEvent } from 'react';
@@ -55,7 +56,7 @@ function Login({ signedIn }: { signedIn: (token: string) => void }) {
 }
 function Dashboard({ csrfToken }: { csrfToken: string }) {
   const { data, status } = useData<{ storageFull: boolean }>('owner/summary');
-  const mail = useData<{ items: string[] }>('owner/mail');
+  const mail = useData<{ items: { id: string; template: string; state: string }[] }>('owner/mail');
   const [failed, setFailed] = useState(false);
   async function logout() {
     try {
@@ -65,17 +66,32 @@ function Dashboard({ csrfToken }: { csrfToken: string }) {
       setFailed(true);
     }
   }
+  const path = location.pathname;
+  const title =
+    (
+      {
+        '/orders': 'Orders',
+        '/production': 'Production',
+        '/mail': 'Mail',
+        '/products': 'Products',
+        '/categories': 'Categories',
+        '/': 'Owner dashboard',
+      } as Record<string, string>
+    )[path] ?? 'Order details';
   return (
-    <Shell
-      title={
-        location.pathname === '/products'
-          ? 'Products'
-          : location.pathname === '/categories'
-            ? 'Categories'
-            : 'Owner dashboard'
-      }
-    >
-      {['/categories', '/products'].includes(location.pathname) ? (
+    <Shell title={title}>
+      <nav className="work-nav">
+        <a href="/orders">Orders</a>
+        <a href="/production">Production</a>
+        <a href="/mail">Mail queue</a>
+      </nav>
+      {path === '/mail' ? (
+        <Mail token={csrfToken} />
+      ) : path.startsWith('/orders/') ? (
+        <Detail token={csrfToken} />
+      ) : path === '/orders' || path === '/production' ? (
+        <Queue production={path === '/production'} />
+      ) : ['/categories', '/products'].includes(location.pathname) ? (
         <Catalogue token={csrfToken} products={location.pathname === '/products'} />
       ) : (
         <>
@@ -86,10 +102,13 @@ function Dashboard({ csrfToken }: { csrfToken: string }) {
               <div className="row">
                 <strong>Live payments</strong>Off
               </div>
+              <Queue home />
               <h2 id="mail">Local mail</h2>
               {mail.status}
               {mail.data?.items.map((message, i) => (
-                <p key={i}>{message}</p>
+                <p key={i}>
+                  {message.template} · {message.state}
+                </p>
               ))}
               {mail.data?.items.length === 0 && <p>No test messages.</p>}
             </>

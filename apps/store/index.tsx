@@ -1,3 +1,4 @@
+import { StatusPage } from './status';
 import { createRoot } from 'react-dom/client';
 import {
   Shell,
@@ -297,6 +298,7 @@ function Store() {
   const title =
     (
       {
+        '/status': 'Order status',
         '/shop': 'Collection',
         '/checkout': 'Checkout',
         '/bag': 'Bag',
@@ -312,7 +314,9 @@ function Store() {
       bag={<BagPage bag={bag} compact />}
       count={bag.lines.reduce((n, l) => n + l.quantity, 0)}
     >
-      {path === '/policies/terms' ? (
+      {path === '/status' ? (
+        <StatusPage />
+      ) : path === '/policies/terms' ? (
         <section className="wrap checkout">
           <h1>Test terms</h1>
           <p>Local simulation only. Use synthetic details. No money will move.</p>

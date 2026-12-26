@@ -1,3 +1,5 @@
+import { mailbox } from './inbox';
+import { receipt } from './documents';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync, renameSync, readFileSync } from 'node:fs';
@@ -25,6 +27,12 @@ try {
   if (command !== 'migrate') await seed(db);
   if (command === 'dev') {
     await buildSites(output);
+    const mail = mailbox(mf, db, token, !e2e);
+    if (!e2e)
+      setInterval(
+        () => mail.send().catch(() => console.warn('Check the local mail queue.')),
+        300000
+      ).unref();
     if (!e2e) {
       mkdirSync('.local', { recursive: true, mode: 0o700 });
       const temporary = '.local/' + crypto.randomUUID() + '.key';
@@ -71,6 +79,43 @@ try {
         if (!URL.canParse(path, origin)) return deny();
         const url = new URL(path, origin);
         if (url.origin !== origin.origin) return deny();
+        const pdf = url.pathname.match(/^\/api\/v1\/owner\/orders\/([a-f0-9-]{36})\/receipt$/);
+        if (site === 'owner' && (pdf || url.pathname === '/api/v1/owner/local-inbox')) {
+          try {
+            const session = await mf.dispatchFetch(origin.origin + '/api/v1/owner/session', {
+              headers: {
+                'x-binding': token,
+                'x-audience': 'owner',
+                cookie: req.headers.cookie ?? '',
+              },
+            });
+            if (!session.ok) return deny();
+            if (req.method === 'POST' && !pdf) {
+              const { data } = (await session.json()) as { data: { csrfToken: string } };
+              if (
+                req.headers.origin !== origin.origin ||
+                req.headers['x-csrf-token'] !== data.csrfToken
+              )
+                return deny();
+              await mail.send();
+            } else if (req.method !== 'GET') return deny();
+            if (pdf) {
+              const bytes = await receipt(db, pdf[1], !e2e);
+              res
+                .writeHead(200, {
+                  'Content-Type': 'application/pdf',
+                  'Content-Disposition': 'attachment; filename="receipt.pdf"',
+                })
+                .end(bytes);
+            } else
+              res
+                .writeHead(200, { 'Content-Type': 'application/json' })
+                .end(JSON.stringify({ data: mail.inbox, traceId: crypto.randomUUID() }));
+          } catch {
+            deny();
+          }
+          return;
+        }
         // Local Cloudinary substitute. Draft photos use the same session as the editor.
         const media = url.pathname.match(
           site === 'owner'
@@ -192,7 +237,11 @@ try {
         if (!['GET', 'HEAD'].includes(req.method!)) return deny();
         const file =
           url.pathname === '/' ||
-          (site === 'owner' && ['/products', '/categories'].includes(url.pathname)) ||
+          (site === 'owner' &&
+            (/^\/orders\/[a-f0-9-]+$/.test(url.pathname) ||
+              ['/orders', '/production', '/mail', '/products', '/categories'].includes(
+                url.pathname
+              ))) ||
           (site === 'store' &&
             (['/shop', '/bag', '/status', '/policies/terms', '/checkout'].includes(url.pathname) ||
               /^\/p\/[a-z0-9-]+$/.test(url.pathname)))

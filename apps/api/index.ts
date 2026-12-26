@@ -1,3 +1,5 @@
+import { access, listOrders, order, transition } from './orders';
+import { mailWorker, resend } from './mail';
 import { start, payment, webhook } from './payments';
 import { CatalogueError, edit, ownerList, inspect } from './editor';
 import type { D1Database, Fetcher } from '@cloudflare/workers-types';
@@ -5,7 +7,7 @@ import { route, query, catalogueWrites } from '@candles/contracts';
 import { SelectionError } from '@candles/domain';
 import { authorize, OwnerError, type LocalOwner } from './owner';
 import { catalogue, quote, readProduct } from './catalogue';
-import { localAdapters } from './adapters';
+
 interface Env extends LocalOwner {
   DB: D1Database;
   IMAGES: Fetcher;
@@ -14,8 +16,6 @@ interface Env extends LocalOwner {
   ENVIRONMENT: string;
   STORAGE_FULL: boolean;
 }
-// Retain the test inbox for the lifetime of this local Worker environment.
-const providers = new WeakMap<Env, ReturnType<typeof localAdapters>>();
 export default {
   async fetch(request: Request, env: Env) {
     const url = new URL(request.url);
@@ -44,7 +44,11 @@ export default {
     try {
       if (op.id === 'providerEvent')
         return reply(await webhook(env.DB, request, env.TOKEN + '-hook'));
-      if (op.audience === 'worker') return forbidden();
+      if (op.audience === 'worker') {
+        if (request.headers.get('authorization') !== 'Bearer ' + env.TOKEN + '-mail')
+          return forbidden();
+        return reply(await mailWorker(env.DB, request, op.params.id, env.OWNER_ORIGIN));
+      }
       if (op.audience === 'owner') {
         const auth = await authorize(request, env, op.id);
         if (auth) return reply(auth.data, 200, auth.cookie);
@@ -62,11 +66,6 @@ export default {
           },
           422
         );
-      let adapters = providers.get(env);
-      if (!adapters) {
-        adapters = localAdapters(env.STORAGE_FULL);
-        providers.set(env, adapters);
-      }
       if (Object.hasOwn(catalogueWrites, op.id)) {
         const result = await edit(
           env.DB,
@@ -133,7 +132,35 @@ export default {
         case 'ownerSummary':
           return reply({ storageFull: env.STORAGE_FULL, paymentsEnabled: false });
         case 'ownerMail':
-          return reply({ items: adapters.messages, nextCursor: null });
+          return reply({
+            items: (
+              await env.DB.prepare(
+                'SELECT id,template,recipient_role,state,last_code,attempts,order_id FROM mail ORDER BY rowid DESC LIMIT 50'
+              ).all()
+            ).results,
+            nextCursor: null,
+          });
+        case 'resendMessage':
+          return reply(await resend(env.DB, op.params.id, request, traceId), 202);
+        case 'ownerOrders':
+          return reply(await listOrders(env.DB, url.searchParams, cursor));
+        case 'inspectOrder':
+          return reply(await order(env.DB, op.params.id));
+        case 'confirmOrder':
+        case 'startOrder':
+        case 'packOrder':
+          return reply(await transition(env.DB, request, op.params.id, op.id, traceId));
+        case 'requestLink':
+        case 'exchangeToken':
+        case 'readStatus': {
+          if (
+            request.method === 'POST' &&
+            request.headers.get('origin') !== env.OWNER_ORIGIN.replace(/4$/, '3')
+          )
+            return forbidden();
+          const result = await access(env.DB, request, op.id);
+          return reply(result.data, result.status, result.cookie);
+        }
         case 'startCheckout':
         case 'checkoutState':
         case 'verifyPayment': {

@@ -122,3 +122,20 @@ Keep the release checks in the [release record](docs/12-release.md).
 Ask the tool to show one candle in both themes. Change its label. Inspect the bag.
 Then publish a second candle from the dashboard. Check the public listing in a separate browser.
 Do this before you connect a live payment account.
+
+### Run a synthetic order
+
+1. Start the preview with Chromium installed for Playwright. Set `CHROMIUM_PATH` if needed.
+2. Add the Rose jar with the Rose choice, a label and quantity two.
+3. Enter synthetic contact and address data. Accept the local test terms.
+4. Review ₹1,096.00 and use the Razorpay simulation.
+5. Check the payment if checkout closes. A signed local event updates the order independently.
+6. Open **Orders** in the owner site. Verify payment and feasibility.
+7. Confirm the order to issue a single product receipt.
+8. Use **Mail queue** and **Send to local inbox** to run one batch. The preview also runs it every five minutes.
+9. Open the receipt PDF and the single-use status link from the local inbox.
+10. Start production and mark the order packed.
+
+The inbox is in memory. It clears on restart. Private receipt PDFs stay under `.local/documents`.
+Use **Resend** with a reason only after checking whether the previous message arrived.
+The local adapter does not contact Razorpay, Gmail or Drive.

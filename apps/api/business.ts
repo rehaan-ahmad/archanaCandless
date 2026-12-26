@@ -40,10 +40,17 @@ export function audit(db: DB, action: string, id: string, trace: string) {
     trace
   );
 }
-export function job(db: DB, id: string, template: string, suffix = '', role = 'buyer') {
+export function job(
+  db: DB,
+  id: string,
+  template: string,
+  suffix = '',
+  role = 'buyer',
+  jobId: string = uid()
+) {
   return sql(db)(
     "INSERT OR IGNORE INTO mail(id,order_id,event_key,template,recipient_role,state,next_at) VALUES(?,?,?,?,?,'queued',?)",
-    uid(),
+    jobId,
     id,
     [id, template, suffix, role].join('/'),
     template,

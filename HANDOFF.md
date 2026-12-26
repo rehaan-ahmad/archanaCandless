@@ -1,5 +1,15 @@
 # Work record
 
+## P5 · Confirmation · 25 December 2026
+
+Branch `p5-confirmation` starts at `144c362`. Added owner orders, manual confirmation, production actions, private PDF rendering, leased mail jobs, local inbox and private status access. The local proxy serves the receipt and inbox after checking the owner session. No SQL or HTTP contract changes.
+
+- `npm run check` passed 14 local groups and all builds. Fixed a JSX closing error during development. Chromium passed 15 tests in 54.6 seconds. No automated skips. Repeated the complete checkout through status in 17.7 seconds after adding a private download check.
+- T13–T15 passed locally. Acknowledgements had no receipt. Concurrent confirmation issued one receipt. Unpaid confirmation failed. Quota retries and uncertain sends preserved the receipt ID. T23 denied token reuse, wrong scope and expiry. Request responses matched for unknown and matching email. T24 denied unauthenticated PDF access. Private evidence file checks follow in P6.
+- Inspected Orders, Order, Mail and Status screenshots at 390 and 1440 px in light and dark modes. No overflow at 320 px. Inspected the wordmark, Hindi label, ₹1,096.00 paid amount and original deadline in the private synthetic `test-results/sample.pdf`. Business and tax details remain unapproved.
+- No Gmail, Drive, external provider, hosted CI or live-account tests. The local inbox resets on restart. Save `.local/documents` with D1 and photos. Start P6 with private shipment evidence, both collection methods, refunds and reminders.
+
+
 ## P4 · Product payment · 25 December 2026
 
 Branch `p4-payments` starts at `81b5c8a`. The Worker checks the buyer, acceptance, published revisions and options. It saves the frozen lines and one local provider reference per operation. The scoped checkout cookie and CSRF token protect verification. The mock provider signs the exact event body with a different key from the checkout callback. The capture transaction fixes the deadline and queues both notices. No receipt is issued here.
