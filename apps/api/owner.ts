@@ -110,7 +110,7 @@ export async function authorize(request: Request, env: LocalOwner, operation: st
       logout ? timestamp : null,
       digest,
       env.OWNER_DIGEST,
-      timestamp,
+      operation === 'refundPayment' ? new Date(now + lifetime - 300000).toISOString() : timestamp,
       new Date(now - idleLimit).toISOString()
     )
     .first();

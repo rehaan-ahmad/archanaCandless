@@ -4,7 +4,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { Response as LocalResponse } from 'miniflare';
 
 import { readFileSync } from 'node:fs';
-const privateFiles = readFileSync('checks/assets.sha256', 'utf8')
+export const privateFiles = readFileSync('checks/assets.sha256', 'utf8')
   .split('\n')
   .filter((line) => line.includes('references/'))
   .map((line) => line.slice(0, 64));

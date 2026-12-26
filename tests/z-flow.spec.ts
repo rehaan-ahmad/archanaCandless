@@ -62,4 +62,41 @@ test('T09 T12 T30 reconnect and check before retry', async ({ page, request }) =
   await expect(page.getByText(/product paid/)).toBeVisible();
   await expect(page).toHaveURL('http://localhost:15173/status');
   await screens(page, 'Status');
+  await page.goto('http://localhost:15174/orders');
+  await page.locator('.order-row').click();
+  await page.getByText('Start production').click();
+  await page.getByText('Mark packed').click();
+  await page.getByLabel('Service', { exact: true }).fill('Test parcel');
+  for (const [key, value] of Object.entries({
+    lengthMm: '100',
+    widthMm: '200',
+    heightMm: '150',
+    grams: '1250',
+    postagePaise: '125',
+    transitDays: '3',
+  }))
+    await page.locator('[name=' + key + ']').fill(value);
+  await page.getByLabel('Written quote').setInputFiles('test-results/sample.pdf');
+  await expect(page.getByText('Private file ready')).toBeVisible();
+  await screens(page, 'Parcel');
+  await page.getByText('Save private quote').click();
+  await page.getByText('Request shipping payment').click();
+  await expect(page.getByText(/razorpay · requested/)).toBeVisible();
+  await page.getByText('Mail queue').click();
+  await page.getByText('Send to local inbox').click();
+  await page.getByText('Open test payment link').click();
+  await expect(page.getByText(/₹125.00/)).toBeVisible();
+  await screens(page, 'Postage');
+  await page.getByText('Simulate shipping payment').click();
+  await expect(page.getByText('Postage verified.')).toBeVisible();
+  await page.goto('http://localhost:15174/orders');
+  await page.locator('.order-row').click();
+  await page.getByLabel('Courier receipt').setInputFiles('test-results/sample.pdf');
+  await expect(page.getByText('Private file ready')).toBeVisible();
+  await page.getByLabel('Tracking reference').fill('test123');
+  await page.getByLabel('Parcel handed').check();
+  await screens(page, 'Dispatch');
+  await page.getByRole('button', { name: 'Dispatch' }).click();
+  await page.getByText('Record verified delivery').click();
+  await expect(page.getByText(/Delivered .*IST/)).toBeVisible();
 });

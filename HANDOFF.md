@@ -1,5 +1,15 @@
 # Work record
 
+## P6 · Fulfilment · 25 December 2026
+
+Branch `p6-fulfilment` starts at `917de5b`. Added private evidence, versioned quotes, direct courier verification, one fixed-amount link per active shipment, cancellation, dispatch, delivery, alerts, shipping messages and local refunds. Shipment writes use the parent order version. This preserves the supplied table and operation shapes. Only the local adapters transfer files and simulate the payment link.
+
+- `npm run check` passed 15 groups and the builds. T16–T20 passed with two synthetic 1250 g orders. Replaced the India Post quote with a DTDC fixture. A late capture on the cancelled link required review. The duplicate request and repeated payment produced one shipping capture. Dispatch without payment failed. Both deliveries preserved the product deadline. The test clock produced a deadline alert.
+- T24 rejected a fake PDF and a cross-order file lookup. T26 charged no separate fee. T27 rejected the excess concurrent refund. Replayed verification preserved the receipt and one refund notice.
+- The store collected ₹1,221.00 on the Razorpay path and ₹1,096.00 on the direct path. Chromium completed checkout through delivery on the link path in 31.2 seconds. Inspected Parcel, Postage and Dispatch at 390 and 1440 px in both themes. No overflow at 320 px. Evidence is in `test-results/`.
+- No live courier, Razorpay, Gmail, private cloud storage, malware scanner or real refund test. PDF checks are basic format checks. Use synthetic files only. The direct path was covered at API level. P7 covers settings, policy content, restoration and release checks. No approval for live sales.
+
+
 ## P5 · Confirmation · 25 December 2026
 
 Branch `p5-confirmation` starts at `144c362`. Added owner orders, manual confirmation, production actions, private PDF rendering, leased mail jobs, local inbox and private status access. The local proxy serves the receipt and inbox after checking the owner session. No SQL or HTTP contract changes.

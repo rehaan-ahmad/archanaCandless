@@ -1,4 +1,4 @@
-import { StatusPage } from './status';
+import { StatusPage, Postage } from './status';
 import { createRoot } from 'react-dom/client';
 import {
   Shell,
@@ -298,6 +298,7 @@ function Store() {
   const title =
     (
       {
+        '/postage': 'Shipping payment',
         '/status': 'Order status',
         '/shop': 'Collection',
         '/checkout': 'Checkout',
@@ -314,7 +315,9 @@ function Store() {
       bag={<BagPage bag={bag} compact />}
       count={bag.lines.reduce((n, l) => n + l.quantity, 0)}
     >
-      {path === '/status' ? (
+      {path === '/postage' ? (
+        <Postage />
+      ) : path === '/status' ? (
         <StatusPage />
       ) : path === '/policies/terms' ? (
         <section className="wrap checkout">

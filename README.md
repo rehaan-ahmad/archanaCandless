@@ -139,3 +139,20 @@ Do this before you connect a live payment account.
 The inbox is in memory. It clears on restart. Private receipt PDFs stay under `.local/documents`.
 Use **Resend** with a reason only after checking whether the previous message arrived.
 The local adapter does not contact Razorpay, Gmail or Drive.
+
+### Test dispatch and refunds
+
+1. Use a packed test order. Check India Post before a fallback service.
+2. Enter the packed dimensions, gross weight, transit days and exact written test quote.
+3. Attach a synthetic PDF, JPEG or PNG. Keep all evidence private.
+4. Select Razorpay or direct courier collection. Save the quote.
+5. Request the private payment. Run the local mail queue.
+6. For Razorpay, open the test payment link in the local inbox. Simulate payment.
+7. For direct payment, enter the displayed local courier test reference and select the evidence file. Verify the payment.
+8. Return to the order. Attach the actual test courier receipt. Enter the tracking code.
+9. Confirm handover before dispatch. Record delivery after verification.
+10. For a test refund, sign in again if needed. Select the original payment. Record the amount and reason.
+
+Withdraw an unpaid quote before creating a replacement. The local fixed-amount link expires after 24 hours.
+The direct reference represents a synthetic courier lookup. No courier booking takes place.
+Keep the ignored `.local/evidence` folder with the matching private database.

@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import { setup } from './flow';
+import { fixture, settle } from '../apps/api/payments';
+import { reminders, verifyRefund } from '../apps/api/shipping';
+import { saveEvidence, readEvidence } from '../scripts/evidence';
+import type { OrderView } from '../apps/api/orders';
+test('T16–T20 T24 T26 T27 two delivery methods, late evidence and partial refunds', async (t) => {
+  const { call, db, paid, login } = await setup(t);
+  await login();
+  const png = await sharp('apps/store/images/jar-0.webp').resize(40).png().toBuffer();
+  for (const method of ['razorpay', 'direct']) {
+    const id = await paid(),
+      path = 'owner/orders/' + id;
+    const inspect = () => call<OrderView>(path);
+    const due = (await inspect()).due_date;
+    await call(path + '/confirm', { version: 2 });
+    await call(path + '/start', { version: 3 });
+    await call(path + '/pack', { version: 4 });
+    await assert.rejects(saveEvidence(db, id, 'application/pdf', Buffer.from('fake'), false));
+    const file = () => saveEvidence(db, id, 'image/png', png, false);
+    const quoteFile = await file(),
+      invoiceFile = await file();
+    await assert.rejects(readEvidence(db, 'other', quoteFile, false));
+    const info = {
+      method,
+      carrier: 'India Post',
+      service: 'Test',
+      lengthMm: 100,
+      widthMm: 200,
+      heightMm: 155,
+      grams: 1250,
+      postagePaise: 12500,
+      transitDays: 16,
+      quoteFile,
+      version: 5,
+    };
+    const old = await call(path + '/quotes', info, 201);
+    assert.equal((await inspect()).shipment?.grams, 1250);
+    const oldPath = 'owner/shipments/' + old.id;
+    await call(oldPath + '/request', { version: 6 }, 202);
+    const late = await db
+      .prepare('SELECT id,provider_link FROM payments WHERE shipment_id=?')
+      .bind(old.id)
+      .first<{ id: string; provider_link: string }>();
+    const capture = late ? await fixture(db, late.id) : null;
+    await call(oldPath + '/withdraw', { version: 7 }, 202);
+    const current = await call(
+      path + '/quotes',
+      { ...info, carrier: 'DTDC', version: 8, transitDays: 2 },
+      201
+    );
+    const sh = 'owner/shipments/' + current.id;
+    await call(sh + '/request', { version: 9 }, 202, 'link' + id);
+    await call(sh + '/request', { version: 9 }, 200, 'link' + id);
+    await call(sh + '/request', { version: 10 }, 409);
+    await call(sh + '/dispatch', { version: 10, invoiceFile, tracking: 'TEST' }, 409);
+    await reminders(db, Date.now() + 10 * 86400000);
+    assert.ok(
+      (await inspect()).mail.some((j) => j.template === 'deadline' && j.state === 'queued')
+    );
+    if (late && capture) {
+      assert.equal(await settle(db, capture), 'review');
+      await call('local-postage', { token: late.provider_link, accept: true }, 404);
+      const token = await db
+        .prepare('SELECT provider_link FROM payments WHERE shipment_id=?')
+        .bind(current.id)
+        .first('provider_link');
+      for (let i = 0; i < 2; i++)
+        assert.equal((await call('local-postage', { token, accept: true })).state, 'captured');
+    } else {
+      const evidenceFile = await file();
+      await call(
+        sh + '/verify-direct',
+        { version: 10, evidenceFile, courierReference: 'unsupported' },
+        403
+      );
+      await call(
+        sh + '/verify-direct',
+        { version: 10, evidenceFile, courierReference: 'direct-' + current.id },
+        202
+      );
+    }
+    const verified = await inspect();
+    assert.equal(verified.shipment?.state, 'paid');
+    assert.equal(
+      verified.payments
+        .filter((p) => p.state === 'captured')
+        .reduce((n, p) => n + p.amount_paise, 0),
+      method === 'direct' ? 109600 : 122100
+    );
+    await call(sh + '/dispatch', { version: verified.version, invoiceFile, tracking: 'TEST' }, 202);
+    await call(path + '/deliver', { version: verified.version + 1 });
+    const delivered = await inspect();
+    assert.equal(delivered.due_date, due);
+    assert.ok(delivered.delivered_at);
+    const refund =
+      'owner/payments/' + delivered.payments.find((p) => p.purpose === 'product')!.id + '/refunds';
+    const partial = { paise: 60000, reason: 'Test' };
+    const result = await Promise.allSettled([
+      call(refund, partial, 202),
+      call(refund, partial, 202),
+    ]);
+    assert.equal(result.filter((r) => r.status === 'fulfilled').length, 1);
+    await call(refund, partial, 409);
+    const updated = await inspect();
+    assert.equal(updated.refunds.length, 1);
+    await verifyRefund(db, updated.refunds[0].id);
+    assert.equal((await inspect()).receipt?.number, delivered.receipt?.number);
+    assert.equal((await inspect()).mail.filter((m) => m.template === 'refund').length, 1);
+  }
+});

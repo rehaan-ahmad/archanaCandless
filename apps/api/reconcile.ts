@@ -67,7 +67,23 @@ export async function reconcileCapture(
               paymentId
             )
         )
-      : [];
+      : [
+          db
+            .prepare(
+              "UPDATE shipments SET state='paid',verified_at=? WHERE state='requested' AND id=(SELECT shipment_id FROM payments WHERE id=? AND state='captured' AND provider_payment=?)"
+            )
+            .bind(evidence.capturedAt, intentId, paymentId),
+          db
+            .prepare(
+              "INSERT OR IGNORE INTO mail(id,order_id,event_key,template,recipient_role,state,next_at) SELECT ?,order_id,shipment_id||'/paid','shipping.paid','owner','queued',? FROM payments WHERE id=? AND state='captured' AND provider_payment=?"
+            )
+            .bind(crypto.randomUUID(), new Date().toISOString(), intentId, paymentId),
+          db
+            .prepare(
+              "UPDATE mail SET state='cancelled' WHERE template IN ('shipping.request','shipping.reminder') AND state='queued' AND order_id=(SELECT order_id FROM payments WHERE id=? AND state='captured' AND provider_payment=?)"
+            )
+            .bind(intentId, paymentId),
+        ];
   const [write, verified] = await db.batch([update, existing, ...notices]);
   if (!verified.results.length) throw Error('Capture does not match intent');
   return write.meta.changes ? 'captured' : 'replay';

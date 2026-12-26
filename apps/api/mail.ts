@@ -1,3 +1,4 @@
+import { reminders } from './shipping';
 import { z } from 'zod';
 import { digest, grant, now, random } from './access';
 import { order } from './orders';
@@ -79,6 +80,91 @@ async function message(db: DB, m: Mail, origin: string) {
         (await status());
       attachment = o.receipt.id;
       break;
+    case 'shipping.request':
+    case 'shipping.reminder': {
+      const sh = o.shipment;
+      if (!sh || sh.state !== 'requested' || !m.event_key.includes(sh.id)) throw conflict();
+      const reminder = m.template === 'shipping.reminder';
+      subject = (reminder ? 'Shipping payment pending · ' : 'Your parcel is ready · ') + ref;
+      let instruction =
+        'Use the simulated courier counter for ' + sh.carrier + ' with reference ' + ref + '.';
+      if (sh.method === 'razorpay') {
+        const link = await sql(db)(
+          "SELECT provider_link FROM payments WHERE shipment_id=? AND state='pending' AND json_extract(breakdown,'$.expires')>?",
+          sh.id,
+          now()
+        ).first<string>('provider_link');
+        if (!link) throw conflict();
+        instruction =
+          'Pay ' +
+          money(sh.postage) +
+          ' through Razorpay at ' +
+          origin.replace(/4$/, '3') +
+          '/postage#token=' +
+          link;
+      }
+      text =
+        'We packed order ' +
+        ref +
+        '. The parcel weighs ' +
+        sh.grams +
+        ' g. ' +
+        sh.carrier +
+        ' quoted ' +
+        money(sh.postage) +
+        ' for ' +
+        sh.service +
+        '. See the attached quote. ' +
+        instruction +
+        ' Contact us if you need help.';
+      attachment = sh.quote_file;
+      break;
+    }
+    case 'shipping.paid':
+      if (!o.shipment) throw conflict();
+      subject = 'Postage verified · ' + ref;
+      text =
+        'We verified ' +
+        money(o.shipment.postage) +
+        ' for ' +
+        ref +
+        '. Open ' +
+        owner +
+        ' to prepare dispatch.';
+      break;
+    case 'dispatched':
+      if (!o.shipment?.invoice_file) throw conflict();
+      subject = 'Your order is on its way · ' + ref;
+      text =
+        'We sent ' +
+        ref +
+        ' with ' +
+        o.shipment.carrier +
+        '. Track ' +
+        o.shipment.tracking +
+        ' at ' +
+        (await status()) +
+        '. The courier receipt is attached.';
+      attachment = o.shipment.invoice_file;
+      break;
+    case 'refund': {
+      const r = o.refunds.find((v) => m.event_key.includes(v.id) && v.state === 'processed');
+      if (!r) throw conflict();
+      subject = 'Refund processed · ' + ref;
+      text =
+        'We verified a refund of ' +
+        money(r.paise) +
+        ' for ' +
+        ref +
+        '. The refund reference is ' +
+        r.provider_ref +
+        '.';
+      break;
+    }
+    case 'deadline':
+      subject = 'Check delivery date · ' + ref;
+      text = 'Order ' + ref + ' is due by ' + o.due_date + '. Check ' + o.state + ' in ' + owner;
+      break;
     default:
       throw missing();
   }
@@ -109,6 +195,7 @@ export async function claim(db: DB, size: number, origin: string) {
     "UPDATE mail SET state='review',lease_digest=NULL,last_code='uncertain' WHERE state='leased' AND lease_until<=?",
     now()
   ).run();
+  await reminders(db);
   const queue = await s(
     "SELECT * FROM mail WHERE state='queued' AND next_at<=? ORDER BY rowid LIMIT ?",
     now(),
@@ -180,6 +267,12 @@ export async function resend(db: DB, id: string, req: Request, trace: string) {
   const m = await sql(db)('SELECT * FROM mail WHERE id=?', id).first<Mail>();
   if (!m || !['sent', 'review'].includes(m.state)) throw conflict();
   const key = uid();
+  if (
+    m.template === 'shipping.request' ||
+    m.template === 'shipping.reminder' ||
+    m.template === 'refund'
+  )
+    throw conflict('Check the current payment or refund first.');
   const insert = job(db, m.order_id, m.template, key, m.recipient_role, key);
   const saved = await op.commit([audit(db, 'resend ' + input.reason, m.order_id, trace), insert], {
     id: key,

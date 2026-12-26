@@ -1,3 +1,4 @@
+import { Fulfilment } from './shipping';
 import { useState } from 'react';
 import { amount, useData } from '@candles/ui';
 import type { OrderView } from '../api/orders';
@@ -176,6 +177,7 @@ export function Detail({ token }: { token: string }) {
       {o.receipt && (
         <a href={'/api/v1/owner/orders/' + id + '/receipt'}>Download receipt {o.receipt.number}</a>
       )}
+      <Fulfilment order={o} token={token} />
       <h3>Messages</h3>
       {o.mail.map((m) => (
         <p key={m.id}>
@@ -215,21 +217,25 @@ export function Mail({ token }: { token: string }) {
       {data?.items.map((m) => (
         <div className="work-item" key={m.id}>
           {m.template} · {m.state}
-          {['review', 'sent'].includes(m.state) && (
-            <form
-              className="work-nav"
-              onSubmit={(e) => {
-                e.preventDefault();
-                run('mail/' + m.id + '/resend', Object.fromEntries(new FormData(e.currentTarget)));
-              }}
-            >
-              <label>
-                Reason after checking sent mail
-                <input name="reason" required />
-              </label>
-              <button>Resend</button>
-            </form>
-          )}
+          {!['shipping.request', 'shipping.reminder', 'refund'].includes(m.template) &&
+            ['review', 'sent'].includes(m.state) && (
+              <form
+                className="work-nav"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  run(
+                    'mail/' + m.id + '/resend',
+                    Object.fromEntries(new FormData(e.currentTarget))
+                  );
+                }}
+              >
+                <label>
+                  Reason after checking sent mail
+                  <input name="reason" required />
+                </label>
+                <button>Resend</button>
+              </form>
+            )}
         </div>
       ))}
       <h2>Local inbox</h2>
@@ -242,13 +248,22 @@ export function Mail({ token }: { token: string }) {
             {m.plain.split(/(http:\/\/localhost:\d+\/[^\s]+)/).map((part, i) =>
               i % 2 ? (
                 <a key={i} href={part}>
-                  {part.includes('/status') ? 'View order status' : 'Open order'}
+                  {part.includes('/postage')
+                    ? 'Open test payment link'
+                    : part.includes('/status')
+                      ? 'View order status'
+                      : 'Open order'}
                 </a>
               ) : (
                 part
               )
             )}
           </p>
+          {m.attachment && m.template !== 'confirmed' && (
+            <a href={'/api/v1/owner/orders/' + m.orderId + '/evidence/' + m.attachment}>
+              Private attachment
+            </a>
+          )}
           {m.template === 'confirmed' && (
             <a href={'/api/v1/owner/orders/' + m.orderId + '/receipt'}>Receipt PDF</a>
           )}

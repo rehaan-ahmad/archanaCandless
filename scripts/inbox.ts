@@ -1,3 +1,4 @@
+import { readEvidence } from './evidence';
 import type { Miniflare } from 'miniflare';
 import type { DB } from '../apps/api/business';
 import type { claim } from '../apps/api/mail';
@@ -25,6 +26,7 @@ export function mailbox(mf: Miniflare, db: DB, token: string, persist: boolean) 
     for (const { lease, ...entry } of data.jobs) {
       try {
         if (entry.template === 'confirmed') await receipt(db, entry.orderId, persist);
+        else if (entry.attachment) await readEvidence(db, entry.orderId, entry.attachment, persist);
       } catch {
         await call(entry.id + '/ack', { lease, outcome: 'retry', code: 'file' });
         continue;

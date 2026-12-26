@@ -1,3 +1,4 @@
+import { shipping, isShipping, refund, payLink } from './shipping';
 import { access, listOrders, order, transition } from './orders';
 import { mailWorker, resend } from './mail';
 import { start, payment, webhook } from './payments';
@@ -39,9 +40,18 @@ export default {
     )
       return forbidden();
     const simulate = url.pathname === '/api/v1/checkout/local' && request.method === 'POST';
-    const op = route(request.method, simulate ? '/api/v1/checkout/verify' : url.pathname);
+    const localLink = url.pathname === '/api/v1/local-postage' && request.method === 'POST';
+    const op = route(
+      request.method,
+      localLink ? '/api/v1/price' : simulate ? '/api/v1/checkout/verify' : url.pathname
+    );
     if (!op || request.headers.get('x-audience') !== op.audience) return forbidden();
     try {
+      if (localLink) {
+        if (request.headers.get('origin') !== env.OWNER_ORIGIN.replace(/4$/, '3'))
+          return forbidden();
+        return reply(await payLink(env.DB, request));
+      }
       if (op.id === 'providerEvent')
         return reply(await webhook(env.DB, request, env.TOKEN + '-hook'));
       if (op.audience === 'worker') {
@@ -53,6 +63,12 @@ export default {
         const auth = await authorize(request, env, op.id);
         if (auth) return reply(auth.data, 200, auth.cookie);
       }
+      if (isShipping(op.id)) {
+        const result = await shipping(env.DB, request, op.id, op.params.id, traceId);
+        return reply(result.data, result.status);
+      }
+      if (op.id === 'refundPayment')
+        return reply(await refund(env.DB, request, op.params.id, traceId), 202);
       const parsed = query.safeParse(Object.fromEntries(url.searchParams));
       if (
         !parsed.success ||

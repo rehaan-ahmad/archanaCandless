@@ -1,3 +1,4 @@
+import { readEvidence, saveEvidence } from './evidence';
 import { mailbox } from './inbox';
 import { receipt } from './documents';
 import { createServer } from 'node:http';
@@ -79,8 +80,11 @@ try {
         if (!URL.canParse(path, origin)) return deny();
         const url = new URL(path, origin);
         if (url.origin !== origin.origin) return deny();
+        const evidence = url.pathname.match(
+          /^\/api\/v1\/owner\/orders\/([a-f0-9-]{36})\/evidence(?:\/([a-f0-9-]{36}))?$/
+        );
         const pdf = url.pathname.match(/^\/api\/v1\/owner\/orders\/([a-f0-9-]{36})\/receipt$/);
-        if (site === 'owner' && (pdf || url.pathname === '/api/v1/owner/local-inbox')) {
+        if (site === 'owner' && (evidence || pdf || url.pathname === '/api/v1/owner/local-inbox')) {
           try {
             const session = await mf.dispatchFetch(origin.origin + '/api/v1/owner/session', {
               headers: {
@@ -97,8 +101,42 @@ try {
                 req.headers['x-csrf-token'] !== data.csrfToken
               )
                 return deny();
+              if (evidence) {
+                if (evidence[2]) return deny();
+                const chunks: Buffer[] = [];
+                let n = 0;
+                for await (const c of req) {
+                  n += c.length;
+                  if (n > 5000000) return deny();
+                  chunks.push(c);
+                }
+                const id = await saveEvidence(
+                  db,
+                  evidence[1],
+                  req.headers['content-type'] ?? '',
+                  Buffer.concat(chunks),
+                  !e2e
+                );
+                res
+                  .writeHead(201, { 'content-type': 'application/json' })
+                  .end(JSON.stringify({ traceId: crypto.randomUUID(), data: { id } }));
+                return;
+              }
               await mail.send();
             } else if (req.method !== 'GET') return deny();
+            if (evidence) {
+              const { mime, data } = await readEvidence(db, evidence[1], evidence[2], !e2e);
+              res
+                .writeHead(200, {
+                  'content-type': mime,
+                  'content-disposition':
+                    'attachment; filename="evidence.' +
+                    (mime === 'image/png' ? 'png' : 'pdf') +
+                    '"',
+                })
+                .end(data);
+              return;
+            }
             if (pdf) {
               const bytes = await receipt(db, pdf[1], !e2e);
               res
@@ -182,7 +220,7 @@ try {
             !(
               site === 'store' &&
               req.method === 'POST' &&
-              url.pathname === '/api/v1/checkout/local'
+              ['/api/v1/checkout/local', '/api/v1/local-postage'].includes(url.pathname)
             )
           )
             return deny();
@@ -243,7 +281,9 @@ try {
                 url.pathname
               ))) ||
           (site === 'store' &&
-            (['/shop', '/bag', '/status', '/policies/terms', '/checkout'].includes(url.pathname) ||
+            (['/shop', '/postage', '/bag', '/status', '/policies/terms', '/checkout'].includes(
+              url.pathname
+            ) ||
               /^\/p\/[a-z0-9-]+$/.test(url.pathname)))
             ? '/index.html'
             : url.pathname;

@@ -97,3 +97,47 @@ export function StatusPage() {
     </section>
   );
 }
+export function Postage() {
+  const [token] = useState(() => new URLSearchParams(location.hash.slice(1)).get('token'));
+  const [data, set] = useState<{ amount: number; state: string; reference: string }>();
+  const [error, fail] = useState(false);
+  async function load(accept: boolean) {
+    try {
+      const r = await fetch('/api/v1/local-postage', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token, accept }),
+      });
+      if (!r.ok) throw Error();
+      set((await r.json()).data);
+    } catch {
+      fail(true);
+    }
+  }
+  useEffect(() => {
+    history.replaceState(null, '', '/postage');
+    load(false);
+  }, []);
+  return (
+    <section className="bag-page wrap">
+      <h1>Shipping payment</h1>
+      {error ? (
+        <p role="alert">Link unavailable. Contact the owner before trying again.</p>
+      ) : data ? (
+        <>
+          <p>Order {data.reference}</p>
+          <p>Razorpay test link · {amount(data.amount)}</p>
+          {data.state === 'captured' ? (
+            <p>Postage verified.</p>
+          ) : (
+            <button className="action" onClick={() => load(true)}>
+              Simulate shipping payment
+            </button>
+          )}
+        </>
+      ) : (
+        <p role="status">Checking link…</p>
+      )}
+    </section>
+  );
+}
