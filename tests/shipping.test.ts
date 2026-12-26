@@ -84,6 +84,8 @@ test('T16–T20 T24 T26 T27 two delivery methods, late evidence and partial refu
     }
     const verified = await inspect();
     assert.equal(verified.shipment?.state, 'paid');
+    assert.equal(verified.version, 11);
+    await call(sh + '/withdraw', { version: 10 }, 409);
     assert.equal(
       verified.payments
         .filter((p) => p.state === 'captured')

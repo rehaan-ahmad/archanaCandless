@@ -337,3 +337,16 @@ dialog .facets select {
 .tools-line {
   color: var(--action);
 }
+.policy-links {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  color: var(--action);
+}
+.policy-links a {
+  text-decoration: underline;
+}
+footer nav[aria-label='Help'] {
+  justify-content: start;
+  font-size: 14px;
+}

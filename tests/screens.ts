@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 export async function screens(page: Page, name: string) {
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
-    for (const width of [320, 390, 1440]) {
+    for (const width of [320, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 860 });
       await page.evaluate(async () => {
         await document.fonts.ready;

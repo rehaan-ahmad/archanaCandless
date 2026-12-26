@@ -195,6 +195,7 @@ export async function claim(db: DB, size: number, origin: string) {
     "UPDATE mail SET state='review',lease_digest=NULL,last_code='uncertain' WHERE state='leased' AND lease_until<=?",
     now()
   ).run();
+  await s('DELETE FROM grants WHERE expires_at<=? OR revoked_at IS NOT NULL', now()).run();
   await reminders(db);
   const queue = await s(
     "SELECT * FROM mail WHERE state='queued' AND next_at<=? ORDER BY rowid LIMIT ?",

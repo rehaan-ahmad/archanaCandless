@@ -142,7 +142,7 @@ export function Detail({ token }: { token: string }) {
             </strong>
             {line.selections.map((s) => (
               <div className="exact" key={s.groupId}>
-                {s.groupId} · {String(s.value)}
+                {s.groupLabel ?? s.groupId} · {s.display ?? String(s.value)}
               </div>
             ))}
           </div>
@@ -204,7 +204,17 @@ type Message = {
   template: string;
 };
 export function Mail({ token }: { token: string }) {
-  const { data, status } = useData<{ items: OrderView['mail'] }>('owner/mail');
+  const query = new URLSearchParams(location.search);
+  const { data, status } = useData<{
+    items: (OrderView['mail'][number] & {
+      recipient_role: string;
+      attempts: number;
+      last_code: string | null;
+      order_id: string;
+    })[];
+    nextCursor: string | null;
+  }>('owner/mail?' + query);
+  if (data?.nextCursor) query.set('cursor', data.nextCursor);
   const inbox = useData<Message[]>('owner/local-inbox');
   const { run, busy, status: result } = useAction(token);
   return (
@@ -216,7 +226,9 @@ export function Mail({ token }: { token: string }) {
       </button>
       {data?.items.map((m) => (
         <div className="work-item" key={m.id}>
-          {m.template} · {m.state}
+          <a href={'/orders/' + m.order_id}>{m.template}</a> · {m.state} · {m.recipient_role} ·
+          Attempts {m.attempts}
+          {m.last_code && <span> · {m.last_code}</span>}
           {!['shipping.request', 'shipping.reminder', 'refund'].includes(m.template) &&
             ['review', 'sent'].includes(m.state) && (
               <form
@@ -238,6 +250,7 @@ export function Mail({ token }: { token: string }) {
             )}
         </div>
       ))}
+      {data?.nextCursor && <a href={'/mail?' + query}>Older messages</a>}
       <h2>Local inbox</h2>
       {inbox.status}
       {inbox.data?.map((m) => (
@@ -245,19 +258,23 @@ export function Mail({ token }: { token: string }) {
           <small>{m.role}</small>
           <h3>{m.subject}</h3>
           <p className="exact">
-            {m.plain.split(/(http:\/\/localhost:\d+\/[^\s]+)/).map((part, i) =>
-              i % 2 ? (
-                <a key={i} href={part}>
-                  {part.includes('/postage')
-                    ? 'Open test payment link'
-                    : part.includes('/status')
-                      ? 'View order status'
-                      : 'Open order'}
-                </a>
-              ) : (
-                part
+            {m.plain
+              .split(
+                /(http:\/\/localhost:(?:(?:1?5173)\/(?:status#token=[a-f0-9]{64}|postage#token=link_test_[a-f0-9-]{36})|(?:1?5174)\/orders\/[a-f0-9-]{36}))(?=[\s.]|$)/
               )
-            )}
+              .map((part, i) =>
+                i % 2 ? (
+                  <a key={i} href={part}>
+                    {part.includes('/postage')
+                      ? 'Open test payment link'
+                      : part.includes('/status')
+                        ? 'View order status'
+                        : 'Open order'}
+                  </a>
+                ) : (
+                  part
+                )
+              )}
           </p>
           {m.attachment && m.template !== 'confirmed' && (
             <a href={'/api/v1/owner/orders/' + m.orderId + '/evidence/' + m.attachment}>

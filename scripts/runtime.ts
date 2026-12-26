@@ -58,6 +58,9 @@ export async function runtime(
   const token = crypto.randomUUID();
   if (!/^http:\/\/localhost:(5174|15174)$/.test(ownerOrigin) || !/^[a-f0-9]{64}$/.test(ownerCode))
     throw Error('Invalid local owner configuration');
+  const usage = Number(persist ? (process.env.SIMULATE_STORAGE_PERCENT ?? 0) : 0);
+  if (!Number.isInteger(usage) || usage < 0 || usage > 100)
+    throw Error('Use a storage percentage from 0 to 100.');
   const photos = localPhotos(persist);
   const mf = new Miniflare({
     serviceBindings: { IMAGES: photos.service },
@@ -73,7 +76,8 @@ export async function runtime(
       TOKEN: token,
       OWNER_ORIGIN: ownerOrigin,
       OWNER_DIGEST: createHash('sha256').update(ownerCode).digest('hex'),
-      STORAGE_FULL: full,
+      STORAGE_FULL: full || usage === 100,
+      STORAGE_PERCENT: full ? 100 : usage,
     },
     outboundService: () => new Response(null, { status: 403 }),
   });

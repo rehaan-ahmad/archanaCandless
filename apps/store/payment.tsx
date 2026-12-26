@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type Buyer, policyVersion } from '@candles/domain';
+import { type Buyer } from '@candles/domain';
 import { amount } from '@candles/ui';
 import { type Bag, notice, payload } from './bag';
 type Session = {
@@ -9,7 +9,17 @@ type Session = {
   paymentState: string;
   dueDate: string;
 };
-export function Payment({ bag, buyer, edit }: { bag: Bag; buyer: Buyer; edit: () => void }) {
+export function Payment({
+  bag,
+  buyer,
+  edit,
+  policyVersion,
+}: {
+  bag: Bag;
+  buyer: Buyer;
+  policyVersion: string;
+  edit: () => void;
+}) {
   const [session, set] = useState<Session>();
   const [closed, close] = useState(false);
   const [error, fail] = useState('');

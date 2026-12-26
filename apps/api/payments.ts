@@ -1,5 +1,6 @@
+import { page } from './content';
 import { z } from 'zod';
-import { buyerSchema, policyVersion } from '@candles/domain';
+import { buyerSchema } from '@candles/domain';
 import { priceRequest } from '@candles/contracts';
 import { body, conflict, deny, field, limit, operation, sql, uid, type DB } from './business';
 import { cookie, digest, grant, now, subject } from './access';
@@ -8,7 +9,7 @@ import { reconcileCapture, type ProviderLookup } from './reconcile';
 
 const checkout = priceRequest.extend({
   buyer: buyerSchema,
-  policyVersion: z.literal(policyVersion),
+  policyVersion: field,
   accepted: z.literal(true),
 });
 const verification = z.strictObject({
@@ -50,6 +51,10 @@ export async function start(db: DB, request: Request) {
   const replay = !!result;
   const s = sql(db);
   if (!result) {
+    const terms = await page(db, 'terms');
+    const policyVersion = 'test-' + (terms.version + 1);
+    if (input.policyVersion !== policyVersion)
+      throw conflict('Read and accept the updated test terms.');
     const priced = await quote(db, { lines: input.lines });
     const id = uid(),
       ref = 'AC-' + uid().slice(0, 12).toUpperCase(),
@@ -84,9 +89,10 @@ export async function start(db: DB, request: Request) {
     batch.push(
       s(
         `INSERT INTO payments(id,order_id,purpose,amount_paise,provider_order,state)
- VALUES(?,(SELECT ? WHERE NOT EXISTS(SELECT 1 FROM content WHERE section='store-settings' AND published=1 AND json_extract(body,'$.paused')=1)),'product',?,?,'pending')`,
+ VALUES(?,(SELECT ? WHERE coalesce((SELECT version FROM content WHERE section='terms' AND published=1),0)=? AND NOT EXISTS(SELECT 1 FROM content WHERE section='store-settings' AND published=1 AND json_extract(body,'$.paused')=1)),'product',?,?,'pending')`,
         uid(),
         id,
+        terms.version,
         priced.productPaise,
         'order_test_' + uid()
       )

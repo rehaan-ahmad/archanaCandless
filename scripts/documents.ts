@@ -41,7 +41,9 @@ export async function receipt(db: DB, order: string, persist: boolean) {
           '<tr><td>' +
           esc(l.name) +
           '<br>' +
-          l.selections.map((v) => esc(v.groupId) + ' · ' + esc(v.value)).join('<br>') +
+          l.selections
+            .map((v) => esc(v.groupLabel ?? v.groupId) + ' · ' + esc(v.display ?? v.value))
+            .join('<br>') +
           '</td><td>' +
           l.quantity +
           '</td><td>' +

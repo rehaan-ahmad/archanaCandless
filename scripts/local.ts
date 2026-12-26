@@ -49,6 +49,7 @@ try {
       const hash = createHash('sha256').update(init).digest('base64');
       createServer(async (req, res) => {
         res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         res.setHeader(
           'Content-Security-Policy',
           "default-src 'none'; script-src 'self' 'sha256-" +
@@ -277,13 +278,28 @@ try {
           url.pathname === '/' ||
           (site === 'owner' &&
             (/^\/orders\/[a-f0-9-]+$/.test(url.pathname) ||
-              ['/orders', '/production', '/mail', '/products', '/categories'].includes(
-                url.pathname
-              ))) ||
+              [
+                '/login',
+                '/content',
+                '/settings',
+                '/orders',
+                '/production',
+                '/mail',
+                '/products',
+                '/categories',
+              ].includes(url.pathname))) ||
           (site === 'store' &&
-            (['/shop', '/postage', '/bag', '/status', '/policies/terms', '/checkout'].includes(
-              url.pathname
-            ) ||
+            ([
+              '/care',
+              '/contact',
+              '/shop',
+              '/postage',
+              '/bag',
+              '/status',
+              '/policies/terms',
+              '/checkout',
+            ].includes(url.pathname) ||
+              /^\/policies\/(delivery|terms|privacy|returns|receipts)$/.test(url.pathname) ||
               /^\/p\/[a-z0-9-]+$/.test(url.pathname)))
             ? '/index.html'
             : url.pathname;

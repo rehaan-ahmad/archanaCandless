@@ -70,6 +70,11 @@ export async function reconcileCapture(
       : [
           db
             .prepare(
+              "UPDATE orders SET version=version+1 WHERE id=(SELECT p.order_id FROM payments p JOIN shipments s ON s.id=p.shipment_id WHERE p.id=? AND p.state='captured' AND p.provider_payment=? AND s.state='requested')"
+            )
+            .bind(intentId, paymentId),
+          db
+            .prepare(
               "UPDATE shipments SET state='paid',verified_at=? WHERE state='requested' AND id=(SELECT shipment_id FROM payments WHERE id=? AND state='captured' AND provider_payment=?)"
             )
             .bind(evidence.capturedAt, intentId, paymentId),

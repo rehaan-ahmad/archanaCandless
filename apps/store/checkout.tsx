@@ -1,7 +1,7 @@
 import { Payment } from './payment';
 import { useState } from 'react';
 import { buyerSchema, type Buyer } from '@candles/domain';
-import { amount } from '@candles/ui';
+import { amount, useData } from '@candles/ui';
 import { Summary, type Bag } from './bag';
 const fields = [
   ['Name', 'name', 'name'],
@@ -17,6 +17,7 @@ const fields = [
 export function Checkout({ bag }: { bag: Bag }) {
   const [review, set] = useState<Buyer>();
   const [error, fail] = useState('');
+  const terms = useData<{ version: number }>('content/terms');
   const total = bag.quote && amount(bag.quote.productPaise);
   return (
     <div className="wrap checkout">
@@ -37,7 +38,12 @@ export function Checkout({ bag }: { bag: Bag }) {
           </aside>
         )}
         {review ? (
-          <Payment bag={bag} buyer={review} edit={() => set(undefined)} />
+          <Payment
+            policyVersion={'test-' + ((terms.data?.version ?? 0) + 1)}
+            bag={bag}
+            buyer={review}
+            edit={() => set(undefined)}
+          />
         ) : (
           <form
             onSubmit={(e) => {
@@ -71,13 +77,18 @@ export function Checkout({ bag }: { bag: Bag }) {
                 </label>
               </div>
             ))}
-            <a href="/policies/terms">Read the test terms</a>
+            {terms.status}
+            <div className="policy-links">
+              <a href="/policies/terms">Read the test terms</a>
+              <a href="/policies/privacy">Privacy</a>
+              <a href="/policies/delivery">Delivery costs</a>
+            </div>
             <label className="agree">
               <input type="checkbox" required />I accept the test terms and separate shipping
               charge.
             </label>
             {error && <p role="alert">{error}</p>}
-            <button disabled={!total} className="action">
+            <button disabled={!total || !terms.data} className="action">
               Review {total}
             </button>
           </form>

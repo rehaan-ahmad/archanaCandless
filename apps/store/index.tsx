@@ -2,6 +2,7 @@ import { StatusPage, Postage } from './status';
 import { createRoot } from 'react-dom/client';
 import {
   Shell,
+  useData,
   amount as money,
   photoUrl,
   Popup,
@@ -11,7 +12,7 @@ import {
   Tag,
   SlidersHorizontal,
 } from '@candles/ui';
-import { BagPage, useBag, useNavigation, Configure, type Bag, notice } from './bag';
+import { BagPage, useBag, useNavigation, Configure, type Bag } from './bag';
 import { Checkout } from './checkout';
 import { useEffect, useState } from 'react';
 import { useStore, type Candle } from './data';
@@ -20,7 +21,7 @@ import portrait from './images/portrait.webp';
 import gift from './images/gift.webp';
 import rose from './images/jar-0.webp';
 import lime from './images/jar-1.webp';
-import { filterProducts, type Draft } from '@candles/domain';
+import { copy, type PageCopy, type Section, filterProducts, type Draft } from '@candles/domain';
 import olive from './images/jar-3.webp';
 import './store.css';
 
@@ -79,9 +80,29 @@ function Product({ candle, bag }: { candle?: Candle; bag: Bag }) {
     </div>
   );
 }
+function Support({ section }: { section: string }) {
+  const { data, status } = useData<{ body: PageCopy }>('content/' + section);
+  return (
+    <section className="wrap bag-page">
+      {status}
+      {data && (
+        <>
+          <h1>{data.body.title}</h1>
+          <p className="exact">{data.body.text}</p>
+          <small>Local test copy · Pending owner approval</small>
+          <a href="/checkout">Return to checkout</a>
+        </>
+      )}
+    </section>
+  );
+}
 function Home({ items }: Collection) {
+  const heroText = useData<{ body: PageCopy }>('content/hero').data?.body ?? copy.hero;
+  const announcement = useData<{ body: PageCopy }>('content/announcement').data?.body.text;
+
   return (
     <>
+      {announcement && <p className="band">{announcement}</p>}
       <section className="hero">
         <picture>
           <source media="(max-width:767px)" srcSet={portrait} />
@@ -95,9 +116,9 @@ function Home({ items }: Collection) {
         </picture>
         <div>
           <h1>
-            A little light,
+            {heroText.title}
             <br />
-            <em>made yours.</em>
+            <em>{heroText.text}</em>
           </h1>
           <a className="action" href="/shop">
             Explore candles <ArrowRight />
@@ -107,7 +128,7 @@ function Home({ items }: Collection) {
       <div className="wrap tiles">
         {[
           [rose, 'Rose candles', '/shop?scent=Rose'],
-          [lime, 'Lime candles', '/shop?scent=Lime'],
+          [lime, 'Candle care', '/care'],
           [gift, 'Personalised gifts', '#gifts'],
         ].map(([src, title, href]) => (
           <a href={href} key={title}>
@@ -135,7 +156,7 @@ function Home({ items }: Collection) {
         <div>
           <h2>A note on the jar</h2>
           <p>See how a name or a short message looks in a sample order.</p>
-          <a href="/p/rose-jar">
+          <a href={items.some((c) => c.slug === 'rose-jar') ? '/p/rose-jar' : '/shop'}>
             View a personalised gift <ArrowRight />
           </a>
         </div>
@@ -295,20 +316,30 @@ function Store() {
   const data = useStore();
   const bag = useBag(data?.items);
   const candle = data?.items.find((c) => c.slug === path.slice(3));
-  const title =
-    (
-      {
-        '/postage': 'Shipping payment',
-        '/status': 'Order status',
-        '/shop': 'Collection',
-        '/checkout': 'Checkout',
-        '/bag': 'Bag',
-        '/policies/terms': 'Test terms',
-        '/': 'Home',
-      } as Record<string, string>
-    )[path] ??
-    candle?.name ??
-    'Candle';
+  const section = path.split('/').at(-1)!;
+  const support = path.startsWith('/policies/') || ['/care', '/contact'].includes(path);
+  useEffect(() => {
+    const canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    canonical.href = location.origin + path;
+    document.head.append(canonical);
+    return () => canonical.remove();
+  }, [path]);
+  const title = support
+    ? (copy[section as Section]?.title ?? 'Support')
+    : ((
+        {
+          '/postage': 'Shipping payment',
+          '/status': 'Order status',
+          '/shop': 'Collection',
+          '/checkout': 'Checkout',
+          '/bag': 'Bag',
+          '/policies/terms': 'Test terms',
+          '/': 'Home',
+        } as Record<string, string>
+      )[path] ??
+      candle?.name ??
+      'Candle');
   return (
     <Shell
       title={title}
@@ -319,13 +350,8 @@ function Store() {
         <Postage />
       ) : path === '/status' ? (
         <StatusPage />
-      ) : path === '/policies/terms' ? (
-        <section className="wrap checkout">
-          <h1>Test terms</h1>
-          <p>Local simulation only. Use synthetic details. No money will move.</p>
-          {notice}
-          <a href="/checkout">Return to checkout</a>
-        </section>
+      ) : support ? (
+        <Support key={section} section={section} />
       ) : path === '/checkout' ? (
         <Checkout bag={bag} />
       ) : path === '/bag' ? (

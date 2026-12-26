@@ -206,10 +206,11 @@ export function Summary({ bag, edit = false }: { bag: Bag; edit?: boolean }) {
             <div>
               <strong>{product?.name ?? 'Unavailable candle'}</strong>
               <div className="exact">
-                {Object.values(l.options)
-                  .filter(Boolean)
-                  .map((v) => (v === true ? 'Extra' : v))
-                  .join(' · ')}
+                {line?.selections.map((s) => s.display).join(' · ') ??
+                  Object.values(l.options)
+                    .filter(Boolean)
+                    .map((v) => (v === true ? 'Extra' : v))
+                    .join(' · ')}
               </div>
               {l.missing && <small>Label needed</small>}
               {product && l.revision !== product.revision && (
@@ -232,7 +233,7 @@ export function Summary({ bag, edit = false }: { bag: Bag; edit?: boolean }) {
           <button onClick={bag.retry}>Try again</button>
         </div>
       ) : quote ? (
-        <div className="row">
+        <div className="row" role="status">
           <strong>Product amount due today</strong>
           <strong>{amount(quote.productPaise)}</strong>
         </div>

@@ -36,8 +36,8 @@ Set `SIMULATE_STORAGE_FULL=true` for the storage alert. All live operations are 
 ### Keep secrets out of Git
 
 Use empty example values. Keep private configuration in ignored local files.
-Run `git config --local core.hooksPath .githooks` in a new clone to check the index before each commit.
-If you already use a hook, add `python3 checks/scan_secrets.py --staged` to it.
+Run `git config --local core.hooksPath .githooks` in a new clone to check the index before each commit and check outgoing history before each push.
+If you already use hooks, combine the checks in `.githooks` with your existing hooks. The hooks apply while this branch is checked out.
 Run `python3 checks/scan_secrets.py --history` to check all file versions on the current branch.
 The scanner prints locations and rule names. It checks common patterns only.
 CI also checks the history reachable from its checkout. Never merge an old branch containing flagged examples into a clean branch.
@@ -79,6 +79,7 @@ The four bundled sample images remain static fixtures.
 | `npm test` | Run unit tests and temporary D1 integration tests. |
 | `npm run test:e2e` | Run Playwright with a temporary local database. |
 | `npm run build` | Build each site in its own dist directory, inspect static output and compile the Worker separately. |
+| `npm run backup:local` | Save local D1 and private files. Restore a copy and check its integrity. |
 | `npm run secrets` | Check the local index and changed files for common credential patterns. |
 | `npm run check` | Scan for credentials. Run lint, type checks, local tests and the build. |
 
@@ -167,3 +168,30 @@ The local adapter does not contact Razorpay, Gmail or Drive.
 Withdraw an unpaid quote before creating a replacement. The local fixed-amount link expires after 24 hours.
 The direct reference represents a synthetic courier lookup. No courier booking takes place.
 Keep the ignored `.local/evidence` folder with the matching private database.
+
+### Review the local release
+
+1. Enter a synthetic dispatch PIN in **Settings**.
+2. Select **Pause new orders** to stop new checkout. Existing payments and status links remain available.
+3. Open **Content**. Select a page. Save a draft.
+4. Review the preview. Select **Publish locally** to update the local store.
+5. Review the test terms, delivery, privacy, returns and receipt pages. Publishing revised terms requires fresh acceptance for new checkout.
+6. Keep live collection off. All owner approvals in [the release checklist](docs/12-release.md) remain open.
+
+The [staging plan](scripts/staging.example.json) uses reserved placeholder addresses. It has no database ID or credentials.
+The build rejects this configuration until nonlocal adapters are implemented and approved.
+Set `SIMULATE_STORAGE_FULL=true` before startup to try the quota alert and payment block.
+Use `SIMULATE_STORAGE_PERCENT=75` for a warning or `SIMULATE_STORAGE_PERCENT=90` for a critical alert. These percentages are test inputs.
+Use only synthetic data. The inbox is temporary.
+
+### Check a local backup
+
+1. Stop the preview to keep files consistent with the database.
+2. Run `npm run backup:local`. Keep the printed snapshot name private.
+3. To verify that snapshot again, run `npm run backup:local -- snapshot-XXXXXX`. Replace the last six characters with the saved suffix.
+4. Check the restored order and payment counts. Compare receipt files and transaction references privately before any recovery.
+
+The command saves SQLite snapshots, photos, documents and evidence under `.local/backups`. Each restore uses a new directory under `.local/restores`.
+The command checks file hashes, database integrity and foreign keys. It leaves the working database in place.
+Keep these directories private. They contain unencrypted records. The local owner code and temporary inbox are excluded.
+Never replay sent mail automatically. Follow the recovery procedure in document 12 before switching to a restored database.

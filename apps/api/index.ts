@@ -1,3 +1,5 @@
+import { page, settings, editPage, overview } from './content';
+import { copy } from '@candles/domain';
 import { shipping, isShipping, refund, payLink } from './shipping';
 import { access, listOrders, order, transition } from './orders';
 import { mailWorker, resend } from './mail';
@@ -16,6 +18,7 @@ interface Env extends LocalOwner {
 
   ENVIRONMENT: string;
   STORAGE_FULL: boolean;
+  STORAGE_PERCENT: number;
 }
 export default {
   async fetch(request: Request, env: Env) {
@@ -47,6 +50,8 @@ export default {
     );
     if (!op || request.headers.get('x-audience') !== op.audience) return forbidden();
     try {
+      if (env.STORAGE_FULL && (op.id === 'startCheckout' || localLink || simulate))
+        return reply({ code: 'STORAGE_LIMIT', message: 'Payments paused.' }, 503);
       if (localLink) {
         if (request.headers.get('origin') !== env.OWNER_ORIGIN.replace(/4$/, '3'))
           return forbidden();
@@ -63,6 +68,8 @@ export default {
         const auth = await authorize(request, env, op.id);
         if (auth) return reply(auth.data, 200, auth.cookie);
       }
+      if (env.STORAGE_FULL && op.id === 'requestShipment')
+        return reply({ code: 'STORAGE_LIMIT', message: 'Payments paused.' }, 503);
       if (isShipping(op.id)) {
         const result = await shipping(env.DB, request, op.id, op.params.id, traceId);
         return reply(result.data, result.status);
@@ -146,16 +153,47 @@ export default {
           return reply(await quote(env.DB, body));
         }
         case 'ownerSummary':
-          return reply({ storageFull: env.STORAGE_FULL, paymentsEnabled: false });
-        case 'ownerMail':
+          return reply(await overview(env.DB, env.STORAGE_PERCENT));
+        case 'readContent':
+          return reply(await page(env.DB, op.params.section));
+        case 'ownerContent': {
+          const sections = await Promise.all(
+            Object.keys(copy).map((key) => page(env.DB, key, true))
+          );
+          const matches = sections.filter(
+            (p) =>
+              (!parsed.data.q || p.section.includes(parsed.data.q)) &&
+              (!parsed.data.state || parsed.data.state === (p.published ? 'published' : 'draft'))
+          );
+          const offset = Number(cursor) || 0,
+            end = offset + (parsed.data.limit ?? 50);
           return reply({
-            items: (
-              await env.DB.prepare(
-                'SELECT id,template,recipient_role,state,last_code,attempts,order_id FROM mail ORDER BY rowid DESC LIMIT 50'
-              ).all()
-            ).results,
-            nextCursor: null,
+            items: matches.slice(offset, end),
+            nextCursor: end < matches.length ? btoa(String(end)) : null,
           });
+        }
+        case 'ownerSettings':
+          return reply({ ...(await settings(env.DB)), storageFull: env.STORAGE_FULL });
+        case 'changeContent':
+        case 'changeSettings':
+          return reply(
+            await editPage(env.DB, op.params.section, request, traceId, op.id === 'changeSettings')
+          );
+
+        case 'ownerMail': {
+          const size = parsed.data.limit ?? 50;
+          const offset = Number(cursor) || 0;
+          const state = parsed.data.state ?? '';
+          const rows = await env.DB.prepare(
+            "SELECT id,template,recipient_role,state,last_code,attempts,order_id FROM mail WHERE (?='' OR state=?) ORDER BY rowid DESC LIMIT ? OFFSET ?"
+          )
+            .bind(state, state, size + 1, offset)
+            .all();
+          return reply({
+            items: rows.results.slice(0, size),
+            nextCursor: rows.results.length > size ? btoa(String(offset + size)) : null,
+          });
+        }
         case 'resendMessage':
           return reply(await resend(env.DB, op.params.id, request, traceId), 202);
         case 'ownerOrders':
@@ -180,8 +218,6 @@ export default {
         case 'startCheckout':
         case 'checkoutState':
         case 'verifyPayment': {
-          if (op.id === 'startCheckout' && env.STORAGE_FULL)
-            return reply({ code: 'STORAGE_LIMIT', message: 'Payments paused.' }, 503);
           if (
             request.method === 'POST' &&
             request.headers.get('origin') !== env.OWNER_ORIGIN.replace(/4$/, '3')

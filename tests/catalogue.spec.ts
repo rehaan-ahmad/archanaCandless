@@ -27,7 +27,7 @@ test('T03 search, sort, price, Back and clear', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText('4 results');
   await expect(page).toHaveURL(store + '/shop');
 });
-test('T07 T08 T22 publish, preview, race edits and hide with a separate visitor', async ({
+test('T06 T07 T08 T22 publish, preview, race edits and hide with a separate visitor', async ({
   page,
   browser,
   request,
@@ -112,6 +112,19 @@ test('T07 T08 T22 publish, preview, race edits and hide with a separate visitor'
   await expect(second.getByRole('alert')).toContainText('This item changed');
   await visitor.reload();
   await expect(visitor.getByRole('heading', { name: 'Amber sample', exact: true })).toBeVisible();
+  await visitor.getByLabel('Plain ·').check();
+  await visitor.getByRole('button', { name: 'Add to bag' }).click();
+  await expect(visitor.locator('main .line')).toContainText('Plain');
+  await row.getByText('Edit').click();
+  await page.getByLabel('Base price').fill('300');
+  await page.getByText('Save draft').click();
+  await expect(row).toContainText('Published with draft');
+  await row.getByText('Publish', { exact: true }).click();
+  await expect(row).not.toContainText('with draft');
+  await visitor.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(visitor.getByRole('alert')).toContainText('New total ₹300.00');
+  await expect(visitor.locator('main').getByText('Continue to checkout')).toHaveCount(0);
+  await visitor.goto(detail);
   await row.getByText('Hide').click();
   await expect(row).toContainText('Hidden');
   await visitor.reload();

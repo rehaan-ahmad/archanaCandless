@@ -1,0 +1,30 @@
+{
+  "environment": "staging",
+  "release": "blocked",
+  "plan": "free",
+  "newOrdersPaused": true,
+  "paymentProvider": "Razorpay",
+  "paymentMode": "test",
+  "variables": {
+    "ENVIRONMENT": "staging",
+    "USE_MOCKS": "false",
+    "LIVE_PAYMENTS": "false",
+    "LIVE_EMAIL": "false",
+    "APPROVED_CUSTOMER_FEE": "false",
+    "SHIPPING_MODE": "two_stage",
+    "STORE_ORIGIN": "https://store.staging.invalid",
+    "OWNER_ORIGIN": "https://owner.staging.invalid"
+  },
+  "worker": {
+    "databaseBinding": "DB",
+    "databaseId": null,
+    "migrations": "migrations",
+    "webhook": "/api/v1/hooks/razorpay",
+    "mail": "/api/v1/mail/*",
+    "serviceBinding": "CANDLES_API"
+  },
+  "pages": {
+    "store": { "directory": "apps/store/dist", "audience": "store", "route": "/api/*" },
+    "owner": { "directory": "apps/owner/dist", "audience": "owner", "route": "/api/*" }
+  }
+}

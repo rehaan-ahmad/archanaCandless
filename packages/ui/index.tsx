@@ -193,6 +193,18 @@ export function Shell({
             </span>
           </a>
           {!locked && <nav aria-label="Footer">{links}</nav>}
+          {!owner && (
+            <nav aria-label="Help">
+              <a href="/status">Order status</a>
+              <a href="/care">Care</a>
+              <a href="/contact">Contact</a>
+              <a href="/policies/delivery">Delivery</a>
+              <a href="/policies/returns">Returns</a>
+              <a href="/policies/privacy">Privacy</a>
+              <a href="/policies/terms">Terms</a>
+              <a href="/policies/receipts">Receipts</a>
+            </nav>
+          )}
           <small>Local preview · Test data only</small>
         </div>
       </footer>

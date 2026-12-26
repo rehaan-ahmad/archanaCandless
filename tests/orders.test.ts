@@ -28,6 +28,12 @@ test('T13 T14 T15 T23 T24 private access, atomic confirmation, retry and uncerta
     await call('access/request', { ...input, email: 'absent@example.invalid' }, 202)
   );
   await login();
+  const page = await call<{ items: { id: string }[]; nextCursor: string }>('owner/mail?limit=1');
+  assert.equal(page.items.length, 1);
+  const older = await call<{ items: { id: string }[] }>(
+    'owner/mail?limit=1&cursor=' + encodeURIComponent(page.nextCursor)
+  );
+  assert.notEqual(older.items[0].id, page.items[0].id);
   await call('checkout', sample, 201);
   const unpaid = await db
     .prepare("SELECT id FROM orders WHERE state='awaiting_payment'")
@@ -45,6 +51,7 @@ test('T13 T14 T15 T23 T24 private access, atomic confirmation, retry and uncerta
   assert.ok(receipt.subject.includes(String(number)));
   const ack = 'mail/' + receipt.id + '/ack';
   await call(ack, { lease: receipt.lease, outcome: 'retry', code: 'quota' }, 200, undefined, mail);
+  assert.equal((await call('owner/summary')).mailIssues, 1);
   assert.equal((await next()).jobs.length, 0);
   await db.exec("UPDATE mail SET next_at='2000-01-01' WHERE state='queued'");
   const retry = (await next()).jobs[0];

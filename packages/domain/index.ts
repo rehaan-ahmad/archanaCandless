@@ -58,3 +58,4 @@ export const buyerSchema = z.strictObject({
 });
 export type Buyer = z.infer<typeof buyerSchema>;
 export const policyVersion = 'test-1';
+export * from './content';

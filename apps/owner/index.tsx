@@ -1,3 +1,5 @@
+import { Settings, Content } from './settings';
+import { amount } from '@candles/ui';
 import { Queue, Detail, Mail } from './orders';
 import { Catalogue } from './catalogue';
 import { createRoot } from 'react-dom/client';
@@ -55,7 +57,16 @@ function Login({ signedIn }: { signedIn: (token: string) => void }) {
   );
 }
 function Dashboard({ csrfToken }: { csrfToken: string }) {
-  const { data, status } = useData<{ storageFull: boolean }>('owner/summary');
+  const { data, status } = useData<{
+    storageAlert: string | null;
+    paused: boolean;
+    product: number;
+    shipping: number;
+    refunds: number;
+    paymentIssues: number;
+    mailIssues: number;
+    shippingDue: number;
+  }>('owner/summary');
   const mail = useData<{ items: { id: string; template: string; state: string }[] }>('owner/mail');
   const [failed, setFailed] = useState(false);
   async function logout() {
@@ -70,6 +81,8 @@ function Dashboard({ csrfToken }: { csrfToken: string }) {
   const title =
     (
       {
+        '/content': 'Content',
+        '/settings': 'Settings',
         '/orders': 'Orders',
         '/production': 'Production',
         '/mail': 'Mail',
@@ -84,8 +97,14 @@ function Dashboard({ csrfToken }: { csrfToken: string }) {
         <a href="/orders">Orders</a>
         <a href="/production">Production</a>
         <a href="/mail">Mail queue</a>
+        <a href="/content">Content</a>
+        <a href="/settings">Settings</a>
       </nav>
-      {path === '/mail' ? (
+      {path === '/content' ? (
+        <Content token={csrfToken} />
+      ) : path === '/settings' ? (
+        <Settings token={csrfToken} />
+      ) : path === '/mail' ? (
         <Mail token={csrfToken} />
       ) : path.startsWith('/orders/') ? (
         <Detail token={csrfToken} />
@@ -98,10 +117,33 @@ function Dashboard({ csrfToken }: { csrfToken: string }) {
           {status}
           {data && (
             <>
-              {data.storageFull && <p role="alert">Storage limit reached. Payments paused.</p>}
+              {data.storageAlert && <p role="alert">{data.storageAlert}</p>}
               <div className="row">
                 <strong>Live payments</strong>Off
               </div>
+              {data.paused && <p role="alert">New orders are paused.</p>}
+              {data.mailIssues > 0 && <p role="alert">Check {data.mailIssues} mail jobs.</p>}
+              {data.paymentIssues > 0 && (
+                <p role="alert">Check {data.paymentIssues} payment events before dispatch.</p>
+              )}
+              <div className="parcel">
+                <div>
+                  Product payments
+                  <br />
+                  <strong>{amount(data.product)}</strong>
+                </div>
+                <div>
+                  Shipping payments
+                  <br />
+                  <strong>{amount(data.shipping)}</strong>
+                </div>
+                <div>
+                  Processed refunds
+                  <br />
+                  <strong>{amount(data.refunds)}</strong>
+                </div>
+              </div>
+              <p>Shipping payments due · {data.shippingDue}</p>
               <Queue home />
               <h2 id="mail">Local mail</h2>
               {mail.status}

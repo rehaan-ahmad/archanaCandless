@@ -1,5 +1,23 @@
 # Work record
 
+## P7 · Local release review · 26 December 2026
+
+Branch `p7-release-clean` uses the verified P6 tree at `1e236e2`. The first clean sync matched GitHub at `5c2e57d`. The pre-push hook at `1f5fa50` rejected the original P6 history and accepted the clean history. The owner approved deleting only the old remote review branch after the final sync and tip check. Keep the original local branches private.
+
+Added versioned test pages, protected settings, order pause, dashboard totals, quota alerts, private backups and isolated recovery. Preserved option labels in new snapshots. Checked links in the inbox. Added mail pagination and expired grant cleanup. A shipping capture invalidates stale order actions. The staging plan has no account or database ID. No supplied contract or migration changed.
+
+- `python3 checks/verify.py` passed 18 Markdown files, 47 operations, examples and schema checks. `npm run check` passed two scanner tests, formatting, lint, type checks, 19 local test groups in 18.891 seconds and all builds. The output scan passed. No automated skips.
+- `CHROMIUM_PATH=/tmp/chromium npm run test:e2e` passed 16 tests in 1.4 minutes on local Chromium 158. Two earlier runs passed 15 of 16. The editor test timed out on the textarea label and later on the published option. Corrected both selectors. The final checkout through delivery took 14.6 seconds.
+- T01–T08 passed locally. Both PNG hashes matched both builds. A second browser saw the revised ₹300.00 total. Checkout stayed blocked pending review. Stale edits failed. Private label text cleared on reload.
+- T09–T15 passed with fixtures. The original capture fixed the India deadline. Duplicate events issued no extra capture. Confirmation required a paid order and the owner's action. A retry preserved the receipt. The lost-response test reused the original operation.
+- T16–T20 and T27 passed with synthetic courier and payment records. Direct payment and the separate link produced the expected totals. Late evidence required review. A stale withdrawal and an excess refund failed.
+- T21–T26 passed locally. Checked 75%, 90% and full storage. The full fixture blocked new product and postage payments. All 32 protected owner routes denied missing and unrelated sessions. Checked single-use links, private file access, blocked builds and zero separate fees.
+- T28–T29 covered keyboard, focus, reduced motion, simulated zoom and widths 320, 390, 768, 1024 and 1440 in both themes. Inspected Home, Bag, Checkout, Payment, Policy, Owner, Content, Settings, Order and Mail at 390 and 1440. Evidence is under ignored `test-results/`. No spoken screen reader, native zoom or other browser engine test.
+- T30 passed disconnect, recovery and order pause. A paused checkout rejected new orders while an existing payment settled. A temporary database restored one order and its ₹1,096.00 payment with the same 7 January 2027 deadline. The private file matched. A damaged copy and a symbolic link failed. The separate persistent local backup restored zero orders and zero payments.
+
+Next step is owner review under document 12. Keep release blocked. No real provider, Google identity, Cloudinary, Gmail, Drive, courier, paid plan, malware scanner, hosted staging or production checks. Hosted CI results were not verified. No real credentials were tested. All business, policy, catalogue, retention and fee decisions remain open. Complete the external adapters and repeat acceptance in authorised test environments before launch.
+
+
 ## Security review · 26 December 2026
 
 The PostgreSQL and Stripe alerts refer to lines 410 and 412 of the vulnerable example in `references/AthenaGuard_Security_Guide.md`. The same example contains an AWS sample on line 411. Commit `4f77def` added the guide. Commit `c426558` removed it. The three values appeared in one blob across all local Git objects. The local scan found no current match. The guide describes examples. Provider validity is unknown. No credential was used.

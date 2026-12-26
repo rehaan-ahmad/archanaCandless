@@ -79,6 +79,7 @@ export function priceLine(
       continue;
     }
     let extraPaise: number;
+    let display: string;
     if (g.kind === 'text') {
       if (
         typeof value !== 'string' ||
@@ -88,6 +89,7 @@ export function priceLine(
           g.maxChars
       )
         throw new SelectionError('INVALID_TEXT', field);
+      display = value;
       extraPaise = g.textPaise;
     } else {
       const selected =
@@ -97,9 +99,10 @@ export function priceLine(
             : undefined
           : g.choices.find((c) => c.id === value);
       if (!selected || selected.disabled) throw new SelectionError('UNKNOWN_CHOICE', field);
+      display = selected.label;
       extraPaise = selected.extraPaise;
     }
-    selections.push({ groupId: g.id, value, extraPaise });
+    selections.push({ groupId: g.id, groupLabel: g.label, value, display, extraPaise });
     unitPaise = paise.parse(unitPaise + extraPaise);
   }
   return {

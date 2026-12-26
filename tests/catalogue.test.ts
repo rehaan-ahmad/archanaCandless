@@ -48,13 +48,13 @@ async function setup(t: TestContext) {
   csrf = (await data<{ csrfToken: string }>(auth)).csrfToken;
   return { call, data, db };
 }
-test('T22 protect each catalogue operation from absent and unrelated sessions', async (t) => {
+test('T22 protect every restricted owner operation from absent and unrelated sessions', async (t) => {
   const { call, db } = await setup(t);
-  const ops = routes.filter((r) => r.path.match(/\/owner\/(products|categories|upload)/));
-  assert.equal(ops.length, 10);
+  const ops = routes.filter((r) => r.audience === 'owner' && r.security.length);
+  assert.equal(ops.length, 32);
   await db.exec("UPDATE grants SET subject='another-test-identity'");
   for (const op of ops) {
-    const path = op.path.replace('/api/v1/', '').replace('{id}', 'p01');
+    const path = op.path.replace('/api/v1/', '').replace(/\{\w+\}/g, 'p01');
     for (const headers of [{ cookie: '' }, undefined]) {
       const response = await call(path, op.method, undefined, headers);
       assert.equal(response.status, 401, path);

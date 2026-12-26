@@ -54,7 +54,10 @@ test('T09 T10 T11 T12 T26 verify before capture, retry, duplicate and late event
 test('T21 storage limit blocks a valid checkout', async (t) => {
   const { call, db, login } = await setup(t, true);
   await call('checkout', sample, 503);
+  await call('local-postage', { token: 'synthetic', accept: true }, 503);
+  await call('owner/shipments/example/request', { version: 1 }, 401);
   await login();
+  await call('owner/shipments/example/request', { version: 1 }, 503);
   assert.equal((await call('owner/summary')).storageFull, true);
   assert.equal(await db.prepare('SELECT count(*) n FROM payments').first('n'), 0);
 });
