@@ -42,6 +42,16 @@ const commands = {
 export const isShipping = (key: string): key is keyof typeof commands =>
   Object.hasOwn(commands, key);
 const pending = "state IN ('quoted','requested')";
+async function distinctDocument(db: DB, order: string, id: string, quote: string) {
+  await file(db, order, id);
+  const same = await sql(db)(
+    "SELECT 1 FROM operations a JOIN operations b ON a.request_digest=b.request_digest WHERE a.scope='private-file' AND b.scope=a.scope AND a.resource_id=? AND b.resource_id=a.resource_id AND a.key=? AND b.key=?",
+    order,
+    id,
+    quote
+  ).first();
+  if (same) throw conflict('Attach a separate courier document. This file matches the quote.');
+}
 async function file(db: DB, order: string, id: string) {
   if (
     !(await sql(db)(
@@ -86,6 +96,19 @@ export async function shipping(
     sh = o.shipment;
   if (o.version !== input.version || (type.endsWith('Shipment') && target !== sh?.id))
     throw conflict();
+  if (
+    ['prepareQuote', 'requestShipment', 'verifydirectShipment', 'dispatchShipment'].includes(
+      type
+    ) &&
+    o.payments.some(
+      (p) =>
+        p.state === 'captured' &&
+        o.refunds
+          .filter((r) => r.payment_id === p.id && r.state !== 'failed')
+          .reduce((sum, r) => sum + r.paise, 0) >= p.amount_paise
+    )
+  )
+    throw conflict('This payment was fully refunded. Check the order before fulfilment.');
   const batch = [guard(db, id, input.version, type, trace)];
   let state = o.state,
     resource = target,
@@ -181,7 +204,7 @@ export async function shipping(
   } else if ('courierReference' in input) {
     if (sh?.method !== 'direct' || sh.state !== 'requested' || o.state !== 'packed')
       throw conflict();
-    await file(db, id, input.evidenceFile);
+    await distinctDocument(db, id, input.evidenceFile, sh.quote_file);
     if (
       !(await s(
         "SELECT 1 FROM operations WHERE scope='courier-fixture' AND key=? AND resource_id=? AND request_digest=? AND state='verified'",
@@ -205,8 +228,7 @@ export async function shipping(
   } else if ('invoiceFile' in input) {
     if (sh?.state !== 'paid' || o.state !== 'packed')
       throw conflict('Verify postage before dispatch.');
-    await file(db, id, input.invoiceFile);
-    if (input.invoiceFile === sh.quote_file) throw conflict('Attach the actual courier receipt.');
+    await distinctDocument(db, id, input.invoiceFile, sh.quote_file);
     state = orderState = 'dispatched';
     batch.push(
       s(
@@ -266,6 +288,7 @@ export async function verifyRefund(db: DB, id: string) {
   ).first<{ order_id: string; provider_payment: string; paise: number; state: string }>();
   if (!r) throw missing();
   if (r.state === 'processed') return;
+  if (r.state !== 'pending') throw conflict('Check the refund status.');
   const ref = 'refund_test_' + id;
   const check = await digest([r.provider_payment, r.paise, id].join('/'));
   await s(
@@ -310,9 +333,28 @@ export async function refund(db: DB, req: Request, payment: string, trace: strin
       input.reason,
       now()
     );
+    // Reserve the balance and retire outstanding postage together, before provider verification.
+    const fullyRefunded = `SELECT p.order_id FROM payments p WHERE p.id=? AND p.purpose='product'
+ AND p.amount_paise=(SELECT sum(paise) FROM refunds WHERE payment_id=p.id AND state!='failed')`;
     data = await op.commit(
       [
         insert,
+        s(
+          `UPDATE payments SET state='cancelled' WHERE purpose='shipping' AND state='pending' AND order_id IN (${fullyRefunded})`,
+          payment
+        ),
+        s(
+          `UPDATE shipments SET state='cancelled' WHERE state IN ('quoted','requested') AND order_id IN (${fullyRefunded})`,
+          payment
+        ),
+        s(
+          `UPDATE mail SET state='cancelled' WHERE template IN ('shipping.request','shipping.reminder') AND state='queued' AND order_id IN (${fullyRefunded})`,
+          payment
+        ),
+        s(
+          'UPDATE orders SET version=version+1 WHERE id=(SELECT order_id FROM payments WHERE id=?)',
+          payment
+        ),
         s(
           "INSERT INTO audit(actor,action,resource,event_at,trace_id) SELECT 'owner','refund',order_id,?,? FROM payments WHERE id=?",
           now(),

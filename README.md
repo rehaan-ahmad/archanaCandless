@@ -2,6 +2,14 @@
 
 **Edition 1.0 · 24 December 2026 · India · INR**
 
+## Check the complete local build
+
+Use Node.js 22.23.4, npm 10.9.9 and Python 3.10 or later.
+Stop the preview first. Use a Playwright Chromium installation or set `CHROMIUM_PATH` to the browser executable.
+
+Run `npm run verify:local` from the repository root. This command checks the kit and branch history, reinstalls the locked dependencies, runs the local checks, builds both sites and the Worker, then tests both delivery methods in Chromium. It stops at the first failed step.
+The tests migrate and seed temporary local databases. They leave the preview database and owner code alone. Review screenshots and the synthetic receipt under the ignored `test-results/` folder.
+
 ## Run the local preview
 
 Use Node.js 22.23.4 and npm 10.9.9. Use Python 3.10 or later for the kit check.
@@ -81,6 +89,7 @@ The four bundled sample images remain static fixtures.
 | `npm run build` | Build each site in its own dist directory, inspect static output and compile the Worker separately. |
 | `npm run backup:local` | Save local D1 and private files. Restore a copy and check its integrity. |
 | `npm run secrets` | Check the local index and changed files for common credential patterns. |
+| `npm run verify:local` | Run the complete local build and browser checks from a clean install. |
 | `npm run check` | Scan for credentials. Run lint, type checks, local tests and the build. |
 
 Install Chromium with `npx playwright install chromium` before the browser test.
@@ -164,6 +173,10 @@ The local adapter does not contact Razorpay, Gmail or Drive.
 8. Return to the order. Attach the actual test courier receipt. Enter the tracking code.
 9. Confirm handover before dispatch. Record delivery after verification.
 10. For a test refund, sign in again if needed. Select the original payment. Record the amount and reason.
+
+Use separate synthetic files for the quote, payment evidence and courier receipt. The server rejects an exact copy of the quote in either later step. The owner must still verify the document contents.
+If a refund response is lost, retry the same amount and reason on the same page. After reloading, check the refund history before submitting another request.
+A full product refund cancels outstanding postage requests. It preserves the original receipt and deadline.
 
 Withdraw an unpaid quote before creating a replacement. The local fixed-amount link expires after 24 hours.
 The direct reference represents a synthetic courier lookup. No courier booking takes place.

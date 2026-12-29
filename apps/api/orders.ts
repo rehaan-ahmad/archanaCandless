@@ -73,7 +73,7 @@ export async function order(db: DB, id: string) {
     s(
       'SELECT r.id,r.payment_id,r.paise,r.state,r.provider_ref FROM refunds r JOIN payments p ON p.id=r.payment_id WHERE p.order_id=?',
       id
-    ).all<{ id: string; paise: number; state: string; provider_ref: string }>(),
+    ).all<{ id: string; payment_id: string; paise: number; state: string; provider_ref: string }>(),
     s('SELECT action,event_at FROM audit WHERE resource=? ORDER BY id', id).all<{
       action: string;
       event_at: string;

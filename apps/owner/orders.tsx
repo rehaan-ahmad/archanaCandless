@@ -1,15 +1,15 @@
 import { Fulfilment } from './shipping';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { amount, useData } from '@candles/ui';
 import type { OrderView } from '../api/orders';
 import './orders.css';
-export async function change(path: string, token: string, body: object, method = 'POST') {
+async function change(path: string, token: string, body: object, method: string, key: string) {
   const res = await fetch('/api/v1/owner/' + path, {
     method,
     headers: {
       'content-type': 'application/json',
       'X-CSRF-Token': token,
-      'Idempotency-Key': crypto.randomUUID(),
+      'Idempotency-Key': key,
     },
     body: JSON.stringify(body),
   });
@@ -20,16 +20,30 @@ export async function change(path: string, token: string, body: object, method =
 export function useAction(token: string) {
   const [busy, set] = useState(false),
     [error, fail] = useState('');
+  // Reuse the operation key if a response is lost. A successful action reloads this view.
+  const attempts = useRef(new Map<string, string>());
+  const active = useRef(false);
   async function run(path: string, input: object, method = 'POST') {
-    if (busy) return;
+    if (active.current) return;
+    active.current = true;
+    const action = JSON.stringify([method, path, input]);
+    const key = attempts.current.get(action) ?? crypto.randomUUID();
+    attempts.current.set(action, key);
     set(true);
     fail('');
     try {
-      await change(path, token, input, method);
+      await change(path, token, input, method, key);
       location.reload();
     } catch (e) {
+      active.current = false;
       set(false);
-      fail(e instanceof Error ? e.message : 'Reload before trying again.');
+      fail(
+        e instanceof TypeError
+          ? 'Response lost. Retry the same request or reload to check the order.'
+          : e instanceof Error
+            ? e.message
+            : 'Reload before trying again.'
+      );
     }
   }
   const status = busy ? <p role="status">Updating…</p> : error ? <p role="alert">{error}</p> : null;

@@ -1,5 +1,16 @@
 # Work record
 
+## P7 · Complete local build and retry checks · 29 December 2026
+
+Started from clean `p7-release-clean` at `f44b048`. No changes to the contracts, migrations or original PNG files. Added `npm run verify:local` and documented the Chromium prerequisite. This sequence reinstalls the locked dependencies. Tests use isolated databases.
+
+- Reproduced T27 in Chromium. Dropping the first successful refund response and retrying ₹10 produced two processed records. The dashboard now reuses the request key for an identical retry in the same view. The regression test now sees one processed refund. After a page reload, review the recorded refunds before submitting a new request.
+- T17, T18, T24 and T27 rejected a second upload of the same quote as direct evidence or a courier receipt. Matching uses the original file digest. The owner must verify document contents. Full product refund reservations now stop unpaid shipping collection and invalidate old order actions. The original deadline and receipt remain fixed.
+- `CHROMIUM_PATH=/tmp/chromium npm run verify:local` exited 0. The kit checked 18 Markdown files and 47 operations. History scan found zero matches in 267 versions before this commit. Installed 198 packages. Two scanner tests and 20 Node test groups passed with zero skips. Node tests took 15.037 seconds. Lint, type checks, both site builds, Worker compilation and public output checks passed. Both built logos matched the originals byte for byte. npm warned about the pinned ESLint 9 release.
+- T01–T30 local coverage ran with the existing synthetic fixtures. Playwright passed all 17 Chromium tests in 1.3 minutes. Razorpay simulation took 14.0 seconds and direct collection took 16.1 seconds. Both paths completed checkout through delivery. The sample PDF showed the Hindi label, ₹1,096.00 product payment, separate shipping and 12 January 2027 deadline. Verified manual confirmation before receipt creation. Inspected Direct, Dispatch and RefundRetry screenshots at 390 and 1440 px in both themes. No overflow at 320, 390, 768, 1024 or 1440 px. Evidence is under ignored `test-results/`.
+- No automated skips. Hosted CI, other engines, spoken screen readers, native zoom, provider integrations and live transactions remain unverified. The release remains blocked on document 12 approvals and external adapters. Keep services local. Review the ESLint upgrade separately.
+
+
 ## P7 · Local release review · 26 December 2026
 
 Branch `p7-release-clean` uses the verified P6 tree at `1e236e2`. The first clean sync matched GitHub at `5c2e57d`. The pre-push hook at `1f5fa50` rejected the original P6 history and accepted the clean history. The owner approved deleting only the old remote review branch after the final sync and tip check. Keep the original local branches private.
